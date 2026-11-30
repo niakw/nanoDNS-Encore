@@ -44,6 +44,20 @@ Le ZIP est assemblé depuis l'ELF et l'INI **déjà publiés dans cette Release*
 
 Récupère le même [ZIP](https://github.com/niakw/nanoDNS-Encore/releases/download/v0.4-13.60.4/nanodns-13.60-v0.4-13.60.4-install.zip), copie les deux fichiers aux chemins exacts ci-dessus, garde les deux DNS console à `127.0.0.1`, relance Payload Manager pour retrouver l'entrée `local/nanodns` et n'active qu'un seul autoload. Maintiens le filtrage WAN en amont jusqu'aux tests autorisés.
 
+## Lanceur et ordre d'autoload recommandés
+
+Pour le démarrage automatique, utilise **[PS5 WebKit Autoloader](https://github.com/itsPLK/ps5-webkit-autoloader)** avec **[Payload Manager](https://github.com/itsPLK/ps5-payload-manager)**. WebKit Autoloader prend en charge les firmwares 3.00 à 13.60 et peut lancer Payload Manager ; Payload Manager gère ensuite la liste Autoload des payloads locaux.
+
+Pour nanoDNS seul, active **`local/nanodns`** dans Payload Manager. Si nanoFirewall-Encore est également installé, garde nanoDNS en seconde position **une fois le démarrage automatique nanoFirewall autorisé par son hardware gate** :
+
+```text
+local/nanofirewall
+!1000
+local/nanodns
+```
+
+nanoFirewall est placé en premier afin que sa politique paquet/routage soit établie avant la couche DNS. Les deux projets restent indépendants et nanoDNS doit continuer à fonctionner sans nanoFirewall. Évite les doublons entre l'autoload Payload Manager et un `autoload.txt` séparé de WebKit Autoloader.
+
 ## DNS amont Control D et AdGuard
 
 Les domaines **autorisés** sont résolus par les quatre DNS amont sans filtrage, configuré dans le **fichier INI**, et non dans les DNS réseau de la console :
