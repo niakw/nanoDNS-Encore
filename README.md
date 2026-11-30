@@ -125,7 +125,7 @@ Then refresh Payload Manager, enable only the `local/nanodns` autoload entry, ke
 
 ## Recommended autoload chain
 
-For normal automatic startup on firmware 13.60, the recommended launcher stack is **[PS5 WebKit Autoloader](https://github.com/itsPLK/ps5-webkit-autoloader) → [Payload Manager](https://github.com/itsPLK/ps5-payload-manager)**. Keep this project at its packaged local path and enable **`local/nanodns`** in Payload Manager's own Autoload list.
+For normal automatic startup on firmware 13.60, the recommended launcher stack is **[WebKit Autoloader](https://github.com/itsPLK/ps5-webkit-autoloader) → [Payload Manager](https://github.com/itsPLK/ps5-payload-manager)**. Keep this project at its packaged local path and enable **`local/nanodns`** in Payload Manager's own Autoload list.
 
 If nanoDNS is used alone:
 
