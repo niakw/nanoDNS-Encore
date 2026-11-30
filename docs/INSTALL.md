@@ -46,7 +46,7 @@ Use the same [ZIP](https://github.com/niakw/nanoDNS-Encore/releases/download/v0.
 
 ## Recommended launcher and autoload order
 
-For automatic startup, use **[PS5 WebKit Autoloader](https://github.com/itsPLK/ps5-webkit-autoloader)** with **[Payload Manager](https://github.com/itsPLK/ps5-payload-manager)**. WebKit Autoloader supports firmware 3.00–13.60 and can start Payload Manager; Payload Manager then owns the local payload Autoload list.
+For automatic startup, use **[WebKit Autoloader](https://github.com/itsPLK/ps5-webkit-autoloader)** with **[Payload Manager](https://github.com/itsPLK/ps5-payload-manager)**. WebKit Autoloader supports firmware 3.00–13.60 and can start Payload Manager; Payload Manager then owns the local payload Autoload list.
 
 For nanoDNS by itself, enable **`local/nanodns`** in Payload Manager. If nanoFirewall-Encore is also installed, keep nanoDNS second **after nanoFirewall's hardware gate authorizes automatic startup**:
 
