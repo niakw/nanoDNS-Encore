@@ -93,7 +93,7 @@ Copie l'arborescence `data/` du ZIP à la **racine `/`**, pas dans `/data/` une 
 
 ## Chaîne d'autoload recommandée
 
-Pour le démarrage automatique normal sur firmware 13.60, la chaîne recommandée est **[PS5 WebKit Autoloader](https://github.com/itsPLK/ps5-webkit-autoloader) → [Payload Manager](https://github.com/itsPLK/ps5-payload-manager)**. Conserve le payload à son chemin local fourni par le ZIP et active **`local/nanodns`** dans l'onglet Autoload de Payload Manager.
+Pour le démarrage automatique normal sur firmware 13.60, la chaîne recommandée est **[WebKit Autoloader](https://github.com/itsPLK/ps5-webkit-autoloader) → [Payload Manager](https://github.com/itsPLK/ps5-payload-manager)**. Conserve le payload à son chemin local fourni par le ZIP et active **`local/nanodns`** dans l'onglet Autoload de Payload Manager.
 
 Avec nanoDNS seul :
 
