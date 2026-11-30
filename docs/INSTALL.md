@@ -44,6 +44,20 @@ The source of the archive is the **already-published ELF and INI from this preci
 
 Use the same [ZIP](https://github.com/niakw/nanoDNS-Encore/releases/download/v0.4-13.60.4/nanodns-13.60-v0.4-13.60.4-install.zip) and copy both files to the exact locations above. Configure both console DNS slots to `127.0.0.1`, refresh Payload Manager, select `local/nanodns` and set **one** autoload entry. Keep WAN isolation at the external router/firewall until your chosen connectivity tests. See the [hardware validation checklist](TEST_PLAN.md).
 
+## Recommended launcher and autoload order
+
+For automatic startup, use **[PS5 WebKit Autoloader](https://github.com/itsPLK/ps5-webkit-autoloader)** with **[Payload Manager](https://github.com/itsPLK/ps5-payload-manager)**. WebKit Autoloader supports firmware 3.00–13.60 and can start Payload Manager; Payload Manager then owns the local payload Autoload list.
+
+For nanoDNS by itself, enable **`local/nanodns`** in Payload Manager. If nanoFirewall-Encore is also installed, keep nanoDNS second **after nanoFirewall's hardware gate authorizes automatic startup**:
+
+```text
+local/nanofirewall
+!1000
+local/nanodns
+```
+
+nanoFirewall is preferred first because its packet/routing policy should be established before the DNS companion. The projects remain independent, and nanoDNS must still work when nanoFirewall is absent. Avoid duplicate startup entries across Payload Manager and a separate WebKit Autoloader `autoload.txt`.
+
 ## Upstream DNS configuration
 
 Only **permitted** names are sent to the four ordered non-filtering upstreams; these are **not** the DNS addresses configured on the console:
