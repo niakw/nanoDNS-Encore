@@ -123,6 +123,28 @@ Then refresh Payload Manager, enable only the `local/nanodns` autoload entry, ke
 
 **[Download installation ZIP](https://github.com/niakw/nanoDNS-Encore/releases/download/v0.4-13.60.4/nanodns-13.60-v0.4-13.60.4-install.zip)** · [Complete English instructions](docs/INSTALL.md) · [Guide français](docs/INSTALL.fr.md) · [Validation plan](docs/TEST_PLAN.md)
 
+## Recommended autoload chain
+
+For normal automatic startup on firmware 13.60, the recommended launcher stack is **[PS5 WebKit Autoloader](https://github.com/itsPLK/ps5-webkit-autoloader) → [Payload Manager](https://github.com/itsPLK/ps5-payload-manager)**. Keep this project at its packaged local path and enable **`local/nanodns`** in Payload Manager's own Autoload list.
+
+If nanoDNS is used alone:
+
+```text
+local/nanodns
+# other resident payloads...
+```
+
+If **[nanoFirewall-Encore](https://github.com/niakw/nanoFIREWALL-Encore)** is also installed, keep nanoDNS independent but prefer the firewall first **after nanoFirewall's hardware gate authorizes autoload**:
+
+```text
+local/nanofirewall
+!1000
+local/nanodns
+# other resident payloads...
+```
+
+This order lets the packet/routing layer establish itself before the DNS companion. The delay is optional startup separation, not a security guarantee. Do not add duplicate copies of the same payload to both Payload Manager autoload and a separate WebKit Autoloader `autoload.txt`.
+
 ## When can this independent project be considered stable?
 
 A green build and static tests are **necessary but insufficient**. One real-user firmware 13.60 startup/DNS/shutdown/power-on trial has succeeded. Repeatable DNS, rest/resume and controller-wake checks without crashes or storage repair remain required before broader stability claims. Other firmware and the secondary build have **no user hardware validation**. Even then, deleting this repository and returning to stock nanoDNS would **remove the compiled mandatory rule enforcement and lifecycle fixes**. Keep the independent repository and its audit history rather than returning to the original payload.
