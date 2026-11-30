@@ -91,6 +91,28 @@ Copie l'arborescence `data/` du ZIP à la **racine `/`**, pas dans `/data/` une 
 
 **[Télécharger le ZIP](https://github.com/niakw/nanoDNS-Encore/releases/download/v0.4-13.60.4/nanodns-13.60-v0.4-13.60.4-install.zip)** · [Guide français](docs/INSTALL.fr.md) · [English instructions](docs/INSTALL.md) · [Tests console](docs/TEST_PLAN.fr.md)
 
+## Chaîne d'autoload recommandée
+
+Pour le démarrage automatique normal sur firmware 13.60, la chaîne recommandée est **[PS5 WebKit Autoloader](https://github.com/itsPLK/ps5-webkit-autoloader) → [Payload Manager](https://github.com/itsPLK/ps5-payload-manager)**. Conserve le payload à son chemin local fourni par le ZIP et active **`local/nanodns`** dans l'onglet Autoload de Payload Manager.
+
+Avec nanoDNS seul :
+
+```text
+local/nanodns
+# autres payloads résidents...
+```
+
+Si **[nanoFirewall-Encore](https://github.com/niakw/nanoFIREWALL-Encore)** est également installé, garde les deux projets indépendants mais, **une fois l'autoload nanoFirewall autorisé par son hardware gate**, place le pare-feu en premier :
+
+```text
+local/nanofirewall
+!1000
+local/nanodns
+# autres payloads résidents...
+```
+
+Cet ordre permet à la couche paquet/routage de s'établir avant la couche DNS. Le délai est optionnel et ne constitue pas une garantie de sécurité. N'ajoute pas le même payload à la fois dans l'autoload Payload Manager et dans un `autoload.txt` séparé de WebKit Autoloader.
+
 ## Notre projet est-il prêt pour un usage stable ?
 
 **Un premier test utilisateur sur firmware 13.60 est positif, mais ce n'est pas encore une qualification complète.** Un build vert ne prouve ni le fonctionnement des autres firmwares, ni la veille/reprise, ni l'absence durable de problème de stockage. Même après ces essais, revenir au binaire original fait perdre les **règles compilées obligatoires** et les corrections du runtime. Conserve notre dépôt indépendant et son historique pour le suivi et les futures corrections.
