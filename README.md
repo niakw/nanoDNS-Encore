@@ -18,6 +18,8 @@
 
 ---
 
+> **Recommended for the most comprehensive network protection: nanoDNS-Encore + [nanoFirewall-Encore](https://github.com/niakw/nanoFirewall-Encore).** Combine DNS filtering with independent packet and routing controls for defense in depth. Neither layer guarantees complete network isolation on its own or in combination.
+
 
 ## Release 0.4-13.60.4 — extended mandatory profile, user-tested on 28 November 2026
 

@@ -14,6 +14,8 @@
 
 ---
 
+> **Recommandé pour une protection réseau multicouche : nanoDNS-Encore + [nanoFirewall-Encore](https://github.com/niakw/nanoFirewall-Encore).** Combinez le filtrage DNS avec des contrôles indépendants des paquets et du routage pour une protection complémentaire. Aucune de ces couches, seule ou combinée, ne garantit une isolation réseau totale.
+
 
 ## Release 0.4-13.60.4 — profil obligatoire étendu, test utilisateur du 28 novembre 2026
 
