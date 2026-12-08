@@ -47,7 +47,7 @@ jobs:
           test -s ci-payload/nanodns.elf
           python3 - <<'PY'
           from pathlib import Path
-          import hashlib,json
+          import hashlib,json,re
           source=Path('ci-payload/nanodns.elf').read_bytes()
           assert source[:4]==b'\x7fELF', 'Not an ELF'
           assert b'By niakw' in source, 'Expected Encore startup identification'
@@ -60,6 +60,9 @@ jobs:
           listing=json.loads(catalog.read_text(encoding='utf-8'))
           own=[p for p in listing['payloads'] if p.get('id')=='nanodns-encore']
           assert len(own)==1 and own[0]['filename']=='nanodns.elf'
+          match=re.search(r'^#define APP_VERSION "([^"]+)"',Path('main.c').read_text(encoding='utf-8'),re.M)
+          assert match and match.group(1).encode('ascii') in source, 'ELF/runtime version mismatch'
+          own[0]['version']=match.group(1)
           own[0]['checksum']=digest
           catalog.write_text(json.dumps(listing,indent=2,ensure_ascii=False)+'\n',encoding='utf-8')
           print('nanoDNS ELF SHA-256:',digest)
