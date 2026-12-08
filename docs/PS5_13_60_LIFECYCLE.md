@@ -2,6 +2,10 @@
 
 
 **Language:** English (default) | [Français](PS5_13_60_LIFECYCLE.fr.md)
+## Current release 0.4-13.60.5 — normal-start evidence
+
+Firmware 13.60 development-candidate logs record 57/57 local blocks and 4/4 permitted upstream A replies, with both local listeners active and no visible runtime errors. No stop sequence or forced transient SceNet failure appears: recovery, shutdown and rest/controller wake remain unqualified for this version.
+
 ## Release version boundary
 
 **0.4-13.60.4 USER-TESTED on firmware 13.60 for startup and the observed A-query DNS path.** The 28 November trace shows 1719 rules / 0 exceptions, both loopback listeners, 15/15 observed protected A queries locally blocked, and 7/7 observed permitted A queries resolved through the first upstream. The trace has no shutdown sequence, so .4 shutdown/rest/controller-wake remain unverified. Earlier 0.4-13.60.2 has a separate successful user-reported shutdown/power-on trial. All other firmware remain not user-validated.
