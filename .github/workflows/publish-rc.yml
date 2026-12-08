@@ -1,5 +1,5 @@
 name: Publish firmware 13.60 standard release
-# 0.4-13.60.4: publish only after current policy/documentation contracts pass.
+# 0.4-13.60.5: publish an immutable new tag only after passing release gates.
 
 on:
   push:
@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: nanodns-13-60-standard-release
+  group: nanodns-13-60-5-standard-release
   cancel-in-progress: false
 
 jobs:
@@ -33,9 +33,11 @@ jobs:
         run: |
           set -euo pipefail
           test -s release/RELEASE_NOTES.md
+          test -s docs/PAYLOAD_MANAGER_MIGRATION.md
+          test -s docs/PAYLOAD_MANAGER_MIGRATION.fr.md
           test -s nanodns4096.ini
           test -f LICENSE
-          grep -Fq '#define APP_VERSION "0.4-13.60.4"' main.c
+          grep -Fq '#define APP_VERSION "0.4-13.60.5"' main.c
           count="$(grep -Ec '=0[.]0[.]0[.]0$' nanodns4096.ini)"
           test "$count" -eq 1719
 
@@ -48,11 +50,13 @@ jobs:
         with:
           repository: ps5-payload-dev/sdk
           path: sdk
+          ref: 4122b714c7e7a9449d403812b9d640bf7a55af3f
       - name: Setup SDK
         working-directory: sdk
         run: |
-          sudo apt update
-          sudo apt install -y clang-18 lld-18
+          grep -rl 'packages.microsoft.com' /etc/apt/sources.list.d 2>/dev/null | xargs -r sudo rm -f
+          sudo apt-get update
+          sudo apt-get install -y clang-18 lld-18
           make DESTDIR=${{ runner.tool_cache }}/ps5-payload-sdk clean install
           echo PS5_PAYLOAD_SDK=${{ runner.tool_cache }}/ps5-payload-sdk >> "$GITHUB_ENV"
       - name: Checkout exact release commit
@@ -78,11 +82,13 @@ jobs:
         with:
           repository: ps4-payload-dev/sdk
           path: sdk
+          ref: 573b4a0d0d5fa8695cfeee5f5e2f0447c550035d
       - name: Setup SDK
         working-directory: sdk
         run: |
-          sudo apt update
-          sudo apt install -y clang-18 lld-18
+          grep -rl 'packages.microsoft.com' /etc/apt/sources.list.d 2>/dev/null | xargs -r sudo rm -f
+          sudo apt-get update
+          sudo apt-get install -y clang-18 lld-18
           make DESTDIR=${{ runner.tool_cache }}/ps4-payload-sdk clean install
           echo PS4_PAYLOAD_SDK=${{ runner.tool_cache }}/ps4-payload-sdk >> "$GITHUB_ENV"
       - name: Checkout exact release commit
@@ -108,8 +114,8 @@ jobs:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: v0.4-13.60.4
-      BUNDLE: nanodns-13.60-v0.4-13.60.4-install.zip
+      TAG: v0.4-13.60.5
+      BUNDLE: nanodns-13.60-v0.4-13.60.5-install.zip
     steps:
       - name: Checkout exact release commit
         uses: actions/checkout@v7
@@ -164,19 +170,32 @@ jobs:
             "$BUNDLE.sha256"
           )
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh api --method PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/$TAG" \
-              -f sha="$GITHUB_SHA" -F force=true >/dev/null
-            gh release edit "$TAG" \
-              --repo "$GITHUB_REPOSITORY" \
-              --title "nanoDNS 13.60 · 0.4-13.60.4" \
-              --notes-file release/RELEASE_NOTES.md \
-              --latest
-            gh release upload "$TAG" "${assets[@]}" --repo "$GITHUB_REPOSITORY" --clobber
-          else
-            gh release create "$TAG" "${assets[@]}" \
-              --repo "$GITHUB_REPOSITORY" \
-              --title "nanoDNS 13.60 · 0.4-13.60.4" \
-              --notes-file release/RELEASE_NOTES.md \
-              --target "$GITHUB_SHA" \
-              --latest
+            echo "::error::Existing release cannot be overwritten by the immutable publisher"
+            exit 1
           fi
+          gh release create "$TAG" "${assets[@]}" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "nanoDNS Encore 13.60 · 0.4-13.60.5" \
+            --notes-file release/RELEASE_NOTES.md \
+            --target "$GITHUB_SHA" \
+            --latest
+      - name: Reconcile stable Payload Manager catalog after publication
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git reset --hard origin/main
+            python3 tools/sync_payload_catalog.py --repo "$GITHUB_REPOSITORY"
+            git add payloads/payloads.json
+            if git diff --cached --quiet; then
+              echo "Stable catalog already current."
+              exit 0
+            fi
+            git commit -m "chore(payloads): register 0.4-13.60.5 stable release ELF and checksum"
+            if git push origin HEAD:main; then exit 0; fi
+          done
+          echo "::error::Release published but catalog sync failed; scheduled reconciliation remains active"
+          exit 1
