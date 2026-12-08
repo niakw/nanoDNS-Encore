@@ -33,7 +33,7 @@
 #endif
 
 #define APP_NAME "nanoDNS-Encore"
-#define APP_VERSION "0.4-13.60.4"
+#define APP_VERSION "0.4-13.60.5-dev"
 /* Runtime/notification identification of this maintained fork. The upstream
  * author is credited separately in README and docs/CREDITS.md. */
 #define APP_COPYRIGHT "By niakw"
@@ -141,6 +141,7 @@ typedef struct {
   const char *name;
   bool retry_enabled;
   int64_t retry_at_ms;
+  int last_error;
 } server_listener_t;
 
 static volatile sig_atomic_t g_running = 1;
@@ -3371,6 +3372,7 @@ init_server_listener(server_listener_t *listener, int family,
   listener->name = name;
   listener->retry_enabled = retry_enabled;
   listener->retry_at_ms = 0;
+  listener->last_error = 0;
 }
 
 static void
@@ -3419,7 +3421,9 @@ open_server_socket4(const app_config_t *cfg) {
   if(bind(fd, (struct sockaddr *)&listen_addr, sizeof(listen_addr)) != 0) {
     log_printf("[nanodns] bind(%s:%d) failed: %s\n", cfg->bind_text, DNS_PORT,
                strerror(errno));
+    int saved = errno;
     close(fd);
+    errno = saved;
     return -1;
   }
 
@@ -3478,6 +3482,7 @@ open_server_listener(const app_config_t *cfg, server_listener_t *listener) {
   fd = listener->family == AF_INET6 ? open_server_socket6(cfg) :
                                       open_server_socket4(cfg);
   if(fd < 0) {
+    listener->last_error = errno;
     if(listener->retry_enabled) {
       listener->retry_at_ms = now_ms() + LISTENER_RETRY_MS;
     }
@@ -3485,6 +3490,7 @@ open_server_listener(const app_config_t *cfg, server_listener_t *listener) {
   }
 
   listener->fd = fd;
+  listener->last_error = 0;
   listener->retry_enabled = true;
   listener->retry_at_ms = 0;
   return 0;
@@ -3517,6 +3523,25 @@ drain_upstream_socket(int fd) {
     }
   }
   return g_running ? 0 : -1;
+}
+
+/* Temporary resource exhaustion, interrupted setup and an address that
+ * appears only after networking settles are recoverable. EADDRINUSE is NOT:
+ * there may be an independent daemon owning port 53. Never share UDP 53. */
+static int
+startup_dns_socket_retryable(int err) {
+  switch(err) {
+  case EINTR:
+  case EAGAIN:
+  case ENOMEM:
+  case ENOBUFS:
+  case EMFILE:
+  case ENFILE:
+  case EADDRNOTAVAIL:
+    return 1;
+  default:
+    return 0;
+  }
 }
 
 static int
@@ -3915,6 +3940,7 @@ main(void) {
   int data_dir_errno = 0;
   int instance_fd = -1;
   struct sigaction stop_action;
+  bool first_ipv4_notification_sent = false;
 
   for(size_t i = 0; i < MAX_UPSTREAMS; ++i) {
     upstream_fds[i] = -1;
@@ -4072,33 +4098,42 @@ main(void) {
     close(instance_fd);
     return EXIT_SUCCESS;
   }
-  if(net_init() != 0) {
-    close_upstream_sockets(upstream_fds, MAX_UPSTREAMS);
-    logger_fini();
-    config_release(&cfg);
-    close(instance_fd);
-    return 1;
+  /* A transient SceNet/pool allocation failure is not a DNS policy
+   * failure. Retain the singleton and retry without allocating policy
+   * buffers or claiming that DNS is listening in the meantime. */
+  while(g_running && net_init() != 0) {
+    log_printf("[nanodns] runtime-state=NETWORK_INIT_RETRY; DNS NOT_LISTENING; retry in 1000ms\n");
+    struct timespec retry_pause = {.tv_sec=1, .tv_nsec=0};
+    (void)nanosleep(&retry_pause, NULL);
   }
+  if(!g_running) goto shutdown;
 
   for(size_t i = 0; i < SERVER_LISTENER_COUNT && g_running; ++i) {
     (void)open_server_listener(&cfg, &listeners[i]);
   }
 
-  /* IPv6 alone does not protect an IPv4-configured console.  Most
-   * importantly, never run half-active beside an old IPv4 nanoDNS. */
+  /* Do not claim active DNS without a listener. Only transient failures
+   * can wait inside the existing resident socket restoration loop.
+   * Duplicate port ownership and other permanent bind errors remain fatal,
+   * rather than creating a misleading second resident. */
   if(!g_running) goto shutdown;
   if(listeners[SERVER_LISTENER_IPV4].fd < 0) {
-    log_printf("[nanodns] startup aborted: IPv4 DNS port unavailable "
-               "(duplicate payload or invalid bind address)\n");
-    for(size_t i = 0; i < SERVER_LISTENER_COUNT; ++i) {
-      invalidate_server_listener(&listeners[i]);
+    int err = listeners[SERVER_LISTENER_IPV4].last_error;
+    if(!startup_dns_socket_retryable(err)) {
+      log_printf("[nanodns] startup refused: IPv4 DNS port unavailable errno=%d; "
+                 "duplicate/invalid binding must not produce a fake resident\n", err);
+      for(size_t i = 0; i < SERVER_LISTENER_COUNT; ++i) {
+        invalidate_server_listener(&listeners[i]);
+      }
+      close_upstream_sockets(upstream_fds, MAX_UPSTREAMS);
+      net_fini();
+      logger_fini();
+      config_release(&cfg);
+      close(instance_fd);
+      return EXIT_FAILURE;
     }
-    close_upstream_sockets(upstream_fds, MAX_UPSTREAMS);
-    net_fini();
-    logger_fini();
-    config_release(&cfg);
-    close(instance_fd);
-    return EXIT_FAILURE;
+    log_printf("[nanodns] runtime-state=LISTENER_RETRY IPv4=NOT_LISTENING "
+               "errno=%d; retrying without terminating service\n", err);
   }
 
   for(size_t i = 0; i < SERVER_LISTENER_COUNT; ++i) {
@@ -4112,10 +4147,12 @@ main(void) {
     log_printf("[nanodns] continuing without IPv6 listener\n");
   }
 
-  if(g_running && !cfg.quiet_enabled) {
-    (void)send_startup_notification(
-        &cfg, listeners[SERVER_LISTENER_IPV4].fd >= 0,
-        listeners[SERVER_LISTENER_IPV6].fd >= 0);
+  if(g_running && listeners[SERVER_LISTENER_IPV4].fd >= 0) {
+    if(!cfg.quiet_enabled) {
+      (void)send_startup_notification(
+          &cfg, true, listeners[SERVER_LISTENER_IPV6].fd >= 0);
+    }
+    first_ipv4_notification_sent = true;
   }
 
   while(g_running) {
@@ -4131,11 +4168,26 @@ main(void) {
         if(open_server_listener(&cfg, &listeners[i]) == 0) {
           log_server_listener_addr(&cfg, &listeners[i],
                                    "listening socket restored on");
+        } else if(i == SERVER_LISTENER_IPV4 &&
+                  !startup_dns_socket_retryable(listeners[i].last_error)) {
+          /* Do not spin forever as a false resident when port 53 was
+           * seized or the configured bind is definitively invalid. */
+          log_printf("[nanodns] listener IPv4 unrecoverable errno=%d; "
+                     "DNS NOT_LISTENING\n", listeners[i].last_error);
+          g_running = 0;
+          break;
         }
       }
     }
 
     if(!g_running) break;
+    if(!first_ipv4_notification_sent &&
+       listeners[SERVER_LISTENER_IPV4].fd >= 0) {
+      if(!cfg.quiet_enabled)
+        (void)send_startup_notification(
+            &cfg, true, listeners[SERVER_LISTENER_IPV6].fd >= 0);
+      first_ipv4_notification_sent = true;
+    }
     if(listeners[SERVER_LISTENER_IPV4].fd < 0 &&
        listeners[SERVER_LISTENER_IPV6].fd < 0) {
       struct timespec idle={.tv_sec=0,.tv_nsec=100000000L};
