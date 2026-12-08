@@ -4,7 +4,20 @@
 
 **Language:** English (default) | [Français](INSTALL.fr.md)
 
-## Download: two-file ZIP installation bundle (recommended)
+## Install with Payload Manager — recommended first installation
+
+**If Payload Manager is already installed, add the catalog directly. There is no need to copy the ZIP or create a local payload first.**
+
+1. Open **Payload Manager → Settings → Manage Sources → Add Source**.
+2. Enter **`https://raw.githubusercontent.com/niakw/nanoDNS-Encore/main/payloads/payloads.json`**. The alternative mirror is `https://raw.githubusercontent.com/niakw/nanoFIREWALL-Encore/main/payloads/payloads.json`. Each source lists **both Encore apps**; **add only one URL**, not both.
+3. Refresh the catalog, select **nanoDNS-Encore** (distinct from Drakmor's original nanoDNS 0.4) and choose **Install**. Payload Manager downloads the stable release ELF into a `repo/nanodns-encore@…` source-managed slot.
+4. For a fresh install, launch **only one** nanoDNS resident. The ELF creates `/data/nanodns/nanodns4096.ini` from its built-in default when no compatible configuration exists; if the preferred file is absent but `nanodns.ini` is present, that older file is used instead. Existing files are not overwritten.
+5. Configure **both DNS fields in the console network settings to `127.0.0.1`** once nanoDNS is installed, then verify the listener and rules in `/data/nanodns/nanodns.log`. If enabling autoload, select **only** the new `repo/nanodns-encore@…` entry.
+6. If upgrading an existing nanoDNS installation, **disable its old autoload entry and stop the old resident before launching this one**; see the migration instructions below. Two DNS residents would compete for UDP port 53.
+
+The catalog follows stable releases and SHA-256 checksums. **No manual FTP, local ELF or ZIP is required when Payload Manager can access the source.** If the source cannot be reached or the automatic first-install setup fails, use the [manual ZIP/FTP alternative](#manual-zip-installation-alternative). Do not relax network isolation solely to fetch a catalog.
+
+## Manual ZIP installation (alternative)
 
 **[Download the ready-to-place installation ZIP](https://github.com/niakw/nanoDNS-Encore/releases/download/v0.4-13.60.5/nanodns-13.60-v0.4-13.60.5-install.zip)** · [GitHub release and checksums](https://github.com/niakw/nanoDNS-Encore/releases/tag/v0.4-13.60.5)
 
@@ -28,7 +41,7 @@ The source of the archive is the **already-published ELF and INI from this preci
 
 ## Repository-managed updates
 
-A manual ZIP produces a **local** payload, not a repository-managed update slot. For source configuration, moving autoload to `repo/` without starting two DNS daemons, and rollback, follow [Payload Manager migration](PAYLOAD_MANAGER_MIGRATION.md) ([français](PAYLOAD_MANAGER_MIGRATION.fr.md)).
+The direct catalog installation described above creates a **repository-managed slot immediately**. A manual ZIP produces a **local** payload, not a repository-managed update slot. For source configuration, moving autoload to `repo/` without starting two DNS daemons, and rollback, follow [Payload Manager migration](PAYLOAD_MANAGER_MIGRATION.md) ([français](PAYLOAD_MANAGER_MIGRATION.fr.md)).
 
 ## Upgrade from Drakmor's original nanoDNS 0.4
 
@@ -37,9 +50,9 @@ A manual ZIP produces a **local** payload, not a repository-managed update slot.
 1. **Back up first.** Keep your original catalog installation, typically `/data/pldmgr/payloads/repo/nanodns@e8cce5d1/nanoDNS_0.4.elf`, or copy it to your computer. Also back up `/data/nanodns/nanodns4096.ini` if present, the legacy `/data/nanodns/nanodns.ini`, and `/data/nanodns/nanodns.log`. Keep an external IPv4 **and** IPv6 router/firewall rule denying unrestricted console WAN access while preserving local FTP and loader access.
 2. **Remove or disable the old payload in Payload Manager.** **Option A:** after backing it up, uninstall the original nanoDNS 0.4 through Payload Manager. **Option B (recommended while retaining a rollback option):** keep it installed but **disable its autoload**. If another autoloader launches the original nanoDNS, remove/disable that startup entry as well. Do **not** uninstall Payload Manager or unrelated payloads.
 3. **Stop the currently running old process.** If the manager supports a safe stop operation, use its normal UI. Otherwise, **power the console off fully and start it again** with original nanoDNS autoload disabled. Avoid forced `SIGKILL` and never hot-swap a running executable. A disabled autoload entry does not itself stop an already-running process.
-4. **Install the new two-file ZIP.** Download the [ready-to-place installation archive](https://github.com/niakw/nanoDNS-Encore/releases/download/v0.4-13.60.5/nanodns-13.60-v0.4-13.60.5-install.zip), extract it on your computer and FTP-copy its **`data/` tree to the console root** so the ELF is at `/data/pldmgr/payloads/local/nanodns/nanodns.elf` and the INI at `/data/nanodns/nanodns4096.ini`. **Do not** copy the ZIP into `/data/` without extracting it and **do not** overwrite the old `repo/nanodns@e8cce5d1` folder.
-5. **Refresh Payload Manager.** Restart or refresh its interface so it scans the local payload library. Select the new **local `nanodns`** entry (`local/nanodns`), **not** the original repository/catalog entry. Direct local-file installation is supported without a `meta.json` file in current Payload Manager source; behavior on older manager versions needs verification. If this local entry is not visible, use the manager's **import local payload** feature with the extracted `nanodns.elf` instead, and ensure you do not enable two new entries.
-6. **Replace autoload, do not append.** Enable automatic startup **only** for the new local nanoDNS. The old nanoDNS 0.4 entry must be **deleted from autoload or explicitly disabled** in Payload Manager (and other loaders, if configured). Confirm the active startup entry resolves to `local/nanodns`, not `repo/nanodns@e8cce5d1`. A duplicate process may fail to bind DNS UDP port 53.
+4. **Install directly through the catalog.** In **Settings → Manage Sources**, add `https://raw.githubusercontent.com/niakw/nanoDNS-Encore/main/payloads/payloads.json` (or its Firewall mirror; **never both**). Refresh and select **Install** for **nanoDNS-Encore**. The new payload lives in a `repo/nanodns-encore@…` slot; the manually copied ZIP and `local/nanodns` are optional fallback only. Do not overwrite the old original `repo/nanodns@e8cce5d1` folder.
+5. **Confirm the new source-managed slot and profile.** Check that `/data/nanodns/nanodns4096.ini` is loaded or created at first start when no compatible INI exists; preserve any existing personalized `nanodns.ini`. Refresh the manager if the catalog card is missing.
+6. **Replace autoload; do not append.** Once the original service has stopped, enable **only** `repo/nanodns-encore@…` and disable the older nanoDNS 0.4 entry in all loaders. For an intentional offline ZIP install only, use `local/nanodns`. Two instances would contend for UDP port 53.
 7. **Verify DNS configuration and operation.** Both **console-side DNS fields** remain `127.0.0.1`. Only the installed `[upstream]` INI block uses `76.76.2.0`, `76.76.10.0`, `94.140.14.140`, `94.140.14.141` (Control D then AdGuard). Verify the new `/data/nanodns/nanodns.log` for the listener, **`1719 rule(s)`**, **`0 exception(s)`**, expected local denials and permitted DNS lookups when external network access is intentionally allowed.
 8. **Test system lifecycle.** Follow the [hardware validation checklist](TEST_PLAN.md): normal power-off, cold start, controller wake, rest/resume, and no duplicate launch. A first **user-tested 13.60** shutdown/power-on cycle passed without the previously reported issue; repeated cycles and rest/resume still need tests.
 
@@ -47,18 +60,18 @@ A manual ZIP produces a **local** payload, not a repository-managed update slot.
 
 ## First-time installation (no existing nanoDNS)
 
-Use the same [ZIP](https://github.com/niakw/nanoDNS-Encore/releases/download/v0.4-13.60.5/nanodns-13.60-v0.4-13.60.5-install.zip) and copy both files to the exact locations above. Configure both console DNS slots to `127.0.0.1`, refresh Payload Manager, select `local/nanodns` and set **one** autoload entry. Keep WAN isolation at the external router/firewall until your chosen connectivity tests. See the [hardware validation checklist](TEST_PLAN.md).
+**Use the JSON source directly if Payload Manager is present**, as described at the [start of this guide](#install-with-payload-manager--recommended-first-installation). No ZIP/local installation is needed. The standalone ELF provides its default INI when necessary. Configure both console DNS slots to `127.0.0.1`, check the log, and activate only the appropriate `repo/nanodns-encore@…` entry if choosing autoload. If no catalog source is available, the manual ZIP/FTP option above remains supported. Follow the [hardware validation checklist](TEST_PLAN.md).
 
 ## Recommended launcher and autoload order
 
 For automatic startup, use **[WebKit Autoloader](https://github.com/itsPLK/ps5-webkit-autoloader)** with **[Payload Manager](https://github.com/itsPLK/ps5-payload-manager)**. WebKit Autoloader supports firmware 3.00–13.60 and can start Payload Manager; Payload Manager then owns the local payload Autoload list.
 
-For nanoDNS by itself, enable **`local/nanodns`** in Payload Manager. If nanoFirewall-Encore is also installed, keep nanoDNS second **after nanoFirewall's hardware gate authorizes automatic startup**:
+For nanoDNS by itself, enable **`repo/nanodns-encore@…`** in Payload Manager (`local/nanodns` only if deliberately installed manually via ZIP). If nanoFirewall-Encore is also installed, keep nanoDNS second **after nanoFirewall's hardware gate authorizes automatic startup**:
 
 ```text
-local/nanofirewall
+repo/nanofirewall-encore@…
 !1000
-local/nanodns
+repo/nanodns-encore@…
 ```
 
 nanoFirewall is preferred first because its packet/routing policy should be established before the DNS companion. The projects remain independent, and nanoDNS must still work when nanoFirewall is absent. Avoid duplicate startup entries across Payload Manager and a separate WebKit Autoloader `autoload.txt`.

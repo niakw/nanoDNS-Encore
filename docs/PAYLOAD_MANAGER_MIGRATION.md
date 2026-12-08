@@ -2,6 +2,10 @@
 
 **Firmware 13.60 scope.** The manually installed ZIP creates the `local/nanodns` slot. Payload Manager deliberately does not associate it with the source-managed `repo/nanodns-encore@…` slot. Seeing **Install** is expected. [Guide français](PAYLOAD_MANAGER_MIGRATION.fr.md).
 
+## Brand-new installation: skip the manual ZIP
+
+Already using Payload Manager? Go straight to **Settings → Manage Sources → Add Source** and add `https://raw.githubusercontent.com/niakw/nanoDNS-Encore/main/payloads/payloads.json` (or its nanoFirewall mirror, **not both**). Refresh and **Install nanoDNS-Encore** from the shared catalog, producing `repo/nanodns-encore@…`. There is no `local/nanodns` step. On first startup, nanoDNS supplies `/data/nanodns/nanodns4096.ini` from its built-in default if no compatible profile exists, without overwriting existing files. Configure both PS5 DNS fields to `127.0.0.1` and verify one resident. [Full first-install guide](INSTALL.md).
+
 ## Safe autoload handover
 
 1. **Back up** `/data/pldmgr/payloads/local/nanodns/nanodns.elf`, `/data/nanodns/nanodns4096.ini`, optional legacy `nanodns.ini`, and `/data/pldmgr/autoload.txt`. Retain the local ELF for rollback.

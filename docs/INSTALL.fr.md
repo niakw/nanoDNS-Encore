@@ -4,7 +4,20 @@
 
 **Langues :** [English (default)](INSTALL.md) | Français
 
-## Téléchargement : ZIP prêt à copier (recommandé)
+## Installation directe par Payload Manager — recommandée
+
+**Si Payload Manager est déjà installé, ajoute le catalogue JSON directement : aucun ZIP ni payload local préalable n'est nécessaire.**
+
+1. Ouvre **Payload Manager → Paramètres → Gérer les sources → Ajouter une source**.
+2. Colle **`https://raw.githubusercontent.com/niakw/nanoDNS-Encore/main/payloads/payloads.json`**. Le miroir alternatif est `https://raw.githubusercontent.com/niakw/nanoFIREWALL-Encore/main/payloads/payloads.json`. Chacun contient **les deux applications Encore** : **n'ajoute qu'une seule URL**.
+3. Actualise le catalogue, sélectionne **nanoDNS-Encore** (différent du nanoDNS 0.4 original de Drakmor) et clique sur **Installer**. L'ELF stable est installé dans un slot géré par la source `repo/nanodns-encore@…`.
+4. Pour une première installation, lance **un seul** résident nanoDNS. Si aucun profil compatible n'existe, l'ELF crée `/data/nanodns/nanodns4096.ini` depuis son profil embarqué ; si le fichier préféré est absent mais que `nanodns.ini` existe, ce dernier reste utilisé. Aucun fichier personnalisé n'est écrasé.
+5. Une fois nanoDNS installé, renseigne **les deux DNS réseau de la console avec `127.0.0.1`**, puis contrôle l'écoute et les règles dans `/data/nanodns/nanodns.log`. Pour l'autoload, n'active **que** `repo/nanodns-encore@…`.
+6. En cas de migration, **désactive l'ancien autoload et arrête l'ancien résident avant de lancer celui-ci** ; voir les étapes de migration ci-dessous. Deux résidents se disputeraient le port UDP 53.
+
+Le catalogue suit les releases stables et leurs SHA-256. **Pas de transfert FTP/ZIP ni de slot local si Payload Manager peut charger la source.** Sans accès au catalogue ou si la préparation initiale échoue, utilise [le ZIP/FTP manuel](#installation-manuelle-par-zip--alternative). Ne réduis pas les protections réseau uniquement pour récupérer le catalogue.
+
+## Installation manuelle par ZIP — alternative
 
 **[Télécharger le ZIP d'installation](https://github.com/niakw/nanoDNS-Encore/releases/download/v0.4-13.60.5/nanodns-13.60-v0.4-13.60.5-install.zip)** · [Release GitHub et empreintes](https://github.com/niakw/nanoDNS-Encore/releases/tag/v0.4-13.60.5)
 
@@ -28,7 +41,7 @@ Le ZIP est assemblé depuis l'ELF et l'INI **déjà publiés dans cette Release*
 
 ## Suivi des mises à jour du dépôt
 
-Le ZIP manuel installe un payload **local**, non associé aux mises à jour du catalogue. Voir le [guide de transfert autoload et de migration](PAYLOAD_MANAGER_MIGRATION.fr.md) ([English](PAYLOAD_MANAGER_MIGRATION.md)) pour migrer sans lancer deux services DNS et revenir en arrière en sécurité.
+L'installation directe par le catalogue ci-dessus est **gérée par la source dès le départ**. Le ZIP manuel installe un payload **local**, non associé aux mises à jour du catalogue. Voir le [guide de transfert autoload et de migration](PAYLOAD_MANAGER_MIGRATION.fr.md) ([English](PAYLOAD_MANAGER_MIGRATION.md)) pour migrer sans lancer deux services DNS et revenir en arrière en sécurité.
 
 ## Migration depuis le nanoDNS 0.4 officiel de Drakmor
 
@@ -37,9 +50,9 @@ Le ZIP manuel installe un payload **local**, non associé aux mises à jour du c
 1. **Sauvegarde l'ancienne version.** Conserve l'ancien ELF provenant du catalogue, par exemple `/data/pldmgr/payloads/repo/nanodns@e8cce5d1/nanoDNS_0.4.elf`, ou copie-le sur ton Mac. Sauvegarde aussi `/data/nanodns/nanodns.ini` et `/data/nanodns/nanodns.log`. Garde le WAN bloqué par ta box/ton pare-feu externe (IPv4 et IPv6), tout en conservant les accès FTP et chargeur en LAN.
 2. **Supprime ou désactive l'ancien nanoDNS dans Payload Manager.** **Option A :** une fois sauvegardé, désinstalle nanoDNS 0.4 **depuis l'interface de Payload Manager**. **Option B (recommandée pour les premiers tests) :** conserve-le sur le disque, mais **désactive son autoload**. Si un autre autoloader charge également nanoDNS, enlève ou désactive cette entrée. Ne supprime surtout pas Payload Manager ni les autres payloads.
 3. **Ferme l'ancien processus.** Utilise la fonction d'arrêt normale de Payload Manager si elle est prise en charge ; sinon **éteins entièrement la console et redémarre-la** après avoir désactivé l'autoload d'origine. Ne tente ni remplacement à chaud d'un ELF actif ni arrêt forcé par `SIGKILL`. Enlever une entrée du boot auto **n'arrête pas** le processus déjà lancé.
-4. **Copie les deux fichiers de notre ZIP.** Télécharge le [ZIP d'installation](https://github.com/niakw/nanoDNS-Encore/releases/download/v0.4-13.60.5/nanodns-13.60-v0.4-13.60.5-install.zip), décompresse-le puis transfère son arborescence `data/` vers la **racine `/` de la console**. Tu dois obtenir exactement `/data/pldmgr/payloads/local/nanodns/nanodns.elf` et `/data/nanodns/nanodns4096.ini`. **N'écrase pas** le dossier de l'ancien catalogue `repo/nanodns@e8cce5d1`.
-5. **Actualise Payload Manager.** Recharge ou relance son interface pour qu'il détecte le nouveau payload **local `nanodns`** (slot `local/nanodns`), et non l'ancien payload **repo**. Le code actuel du manager accepte un dossier local avec un ELF même **sans `meta.json`** ; les anciennes versions doivent être vérifiées. Si le payload n'apparaît pas, utilise la fonction **Importer un payload local** avec le nouvel ELF plutôt que de créer une seconde entrée au démarrage.
-6. **Remplace l'ancien boot auto par le nôtre.** Dans Payload Manager, active l'autoload **uniquement pour notre nouvelle entrée locale**. L'entrée officielle d'origine doit être **retirée de l'autoload ou clairement désactivée**, y compris dans tout autre chargeur configuré. Vérifie `local/nanodns` et non `repo/nanodns@e8cce5d1`. Deux processus nanoDNS peuvent se disputer le port UDP 53.
+4. **Installe directement depuis le catalogue.** Dans **Paramètres → Gérer les sources**, ajoute `https://raw.githubusercontent.com/niakw/nanoDNS-Encore/main/payloads/payloads.json` (ou le miroir Firewall, **jamais les deux**). Actualise et clique sur **Installer** pour **nanoDNS-Encore**. Le nouveau slot est `repo/nanodns-encore@…` ; le ZIP manuel et `local/nanodns` sont des alternatives de secours. N'écrase pas l'ancien dossier d'origine `repo/nanodns@e8cce5d1`.
+5. **Contrôle le slot et le profil.** Vérifie `/data/nanodns/nanodns4096.ini` (créé au premier démarrage s'il n'existe aucun INI compatible) et préserve tout ancien `nanodns.ini` personnalisé. Actualise le manager si la fiche n'apparaît pas.
+6. **Remplace l'autoload, sans doublon.** Une fois l'ancien service arrêté, active **uniquement** `repo/nanodns-encore@…` et désactive l'ancien nanoDNS 0.4 dans tous les chargeurs. Pour un ZIP hors ligne uniquement, utilise `local/nanodns`. Deux résidents se disputeraient le port UDP 53.
 7. **Vérifie le DNS.** Les DNS **primaire et secondaire configurés sur la console** restent `127.0.0.1`. Dans le nouveau `nanodns.ini`, les quatre DNS sont renseignés dans `[upstream]` dans cet ordre : `76.76.2.0`, `76.76.10.0`, `94.140.14.140`, `94.140.14.141`. Consulte le nouveau `/data/nanodns/nanodns.log` : écoute active, `1719 rule(s)`, `0 exception(s)`, réponses bloquées localement et résolution de domaines autorisés si tu permets volontairement certaines connexions.
 8. **Teste l'extinction et le redémarrage.** Suis le [protocole matériel](TEST_PLAN.fr.md) : extinction complète, allumage, réveil à la manette, veille/reprise et absence de chargement double. **La correction n'est pas encore démontrée sur console réelle.**
 
@@ -47,18 +60,18 @@ Le ZIP manuel installe un payload **local**, non associé aux mises à jour du c
 
 ## Première installation (aucun ancien nanoDNS)
 
-Récupère le même [ZIP](https://github.com/niakw/nanoDNS-Encore/releases/download/v0.4-13.60.5/nanodns-13.60-v0.4-13.60.5-install.zip), copie les deux fichiers aux chemins exacts ci-dessus, garde les deux DNS console à `127.0.0.1`, relance Payload Manager pour retrouver l'entrée `local/nanodns` et n'active qu'un seul autoload. Maintiens le filtrage WAN en amont jusqu'aux tests autorisés.
+**Si Payload Manager est présent, ajoute directement la source JSON**, comme expliqué [au début du guide](#installation-directe-par-payload-manager--recommandée). Aucun ZIP ou `local/nanodns` n'est nécessaire : l'ELF fournit son INI par défaut si besoin. Configure les deux DNS réseau sur `127.0.0.1`, vérifie les logs et active seulement `repo/nanodns-encore@…` si tu choisis l'autoload. Sans source accessible, le ZIP/FTP manuel reste possible.
 
 ## Lanceur et ordre d'autoload recommandés
 
 Pour le démarrage automatique, utilise **[WebKit Autoloader](https://github.com/itsPLK/ps5-webkit-autoloader)** avec **[Payload Manager](https://github.com/itsPLK/ps5-payload-manager)**. WebKit Autoloader prend en charge les firmwares 3.00 à 13.60 et peut lancer Payload Manager ; Payload Manager gère ensuite la liste Autoload des payloads locaux.
 
-Pour nanoDNS seul, active **`local/nanodns`** dans Payload Manager. Si nanoFirewall-Encore est également installé, garde nanoDNS en seconde position **une fois le démarrage automatique nanoFirewall autorisé par son hardware gate** :
+Pour nanoDNS seul, active **`repo/nanodns-encore@…`** dans Payload Manager (`local/nanodns` uniquement en installation ZIP manuelle). Si nanoFirewall-Encore est également installé, garde nanoDNS en seconde position **une fois le démarrage automatique nanoFirewall autorisé par son hardware gate** :
 
 ```text
-local/nanofirewall
+repo/nanofirewall-encore@…
 !1000
-local/nanodns
+repo/nanodns-encore@…
 ```
 
 nanoFirewall est placé en premier afin que sa politique paquet/routage soit établie avant la couche DNS. Les deux projets restent indépendants et nanoDNS doit continuer à fonctionner sans nanoFirewall. Évite les doublons entre l'autoload Payload Manager et un `autoload.txt` séparé de WebKit Autoloader.

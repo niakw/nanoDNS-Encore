@@ -4,7 +4,7 @@ import re
 import unittest
 
 ROOT=Path(__file__).resolve().parents[1]
-BANNED=re.compile(r"\b(?:sony|nintendo|playstation|xbox|microsoft|epic|rockstar|ubisoft|sega|cloudflare|google|capcom|bandai|namco|steam|valve|gog|psn|ps4|ps5|ps3|akamai|electronic arts|take.two|square enix|cd projekt|dualsense|sie|wii|switch)\b",re.I)
+BANNED=re.compile(r"\b(?:sony|nintendo|playstation|xbox|microsoft|epic|rockstar|ubisoft|sega|cloudflare|google|capcom|bandai|namco|steam|valve|gog|psn|akamai|electronic arts|take.two|square enix|cd projekt|dualsense|sie|wii|switch)\b",re.I)
 PAIRS=(
  ("README.md","README.fr.md"),
  ("ACCESSIBILITY.md","ACCESSIBILITY.fr.md"),
@@ -174,6 +174,13 @@ class DocumentationContracts(unittest.TestCase):
    self.assertIn("permissions:\n  contents: read",s)
    self.assertNotIn("prerelease: true",s)
    self.assertNotIn("\n  release:",s)
+
+ def test_platform_firmware_labels_are_allowed_but_supplier_names_are_not(self):
+  # Technical PS5/PS4/PS3 labels are required for an accurate installation guide.
+  # Vendor/third-party branding in ordinary prose remains prohibited.
+  self.assertIsNone(BANNED.search("PS5 PS4 PS3 firmware 13.60"))
+  for name in ("Sony", "PlayStation", "Nintendo", "Microsoft"):
+   self.assertIsNotNone(BANNED.search(name))
 
  def test_no_visible_commercial_platform_names(self):
   for file in ROOT.rglob("*.md"):

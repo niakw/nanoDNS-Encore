@@ -2,6 +2,10 @@
 
 **Consoles sur firmware 13.60.** Le ZIP manuel installe `local/nanodns`. Payload Manager ne l'associe pas automatiquement à l'entrée du catalogue `repo/nanodns-encore@…`, d'où le bouton **Installer**. Seuls les slots `repo/` peuvent recevoir les mises à jour de la source.
 
+## Première installation : inutile de copier le ZIP
+
+Payload Manager est déjà installé ? Ouvre **Paramètres → Gérer les sources → Ajouter une source** et colle `https://raw.githubusercontent.com/niakw/nanoDNS-Encore/main/payloads/payloads.json` (ou son miroir nanoFirewall, **pas les deux**). Actualise et clique sur **Installer nanoDNS-Encore** : le slot est `repo/nanodns-encore@…`, sans passer par `local/nanodns`. Lors du premier lancement, nanoDNS peut créer `/data/nanodns/nanodns4096.ini` depuis son profil embarqué en l'absence de profil compatible, sans écraser les fichiers existants. Configure les deux DNS réseau sur `127.0.0.1` et vérifie une seule instance. [Guide complet](INSTALL.fr.md).
+
 ## Transfert sûr de l'autoload
 
 1. **Sauvegarder** `/data/pldmgr/payloads/local/nanodns/nanodns.elf`, `/data/nanodns/nanodns4096.ini`, l'éventuel `/data/nanodns/nanodns.ini` et `/data/pldmgr/autoload.txt`. Conserver l'ELF local pour un retour arrière.

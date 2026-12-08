@@ -1,6 +1,6 @@
 # Publicités, traqueurs et redirections dans le navigateur PS5 — nanoDNS-Encore
 
-**Guide optionnel pour nanoDNS-Encore 0.4-13.60.5 et versions compatibles.** Nous recommandons de créer un compte sur **[AdGuard DNS privé](https://adguard-dns.io/)** afin de disposer d'un filtrage publicitaire et de règles d'autorisation personnalisables. Ce guide n'ajoute pas d'extension au navigateur Sony et ne modifie pas les 1 719 règles de protection du profil fourni avec nanoDNS.
+**Guide optionnel pour nanoDNS-Encore 0.4-13.60.5 et versions compatibles.** Nous recommandons de créer un compte sur **[AdGuard DNS privé](https://adguard-dns.io/)** afin de disposer d'un filtrage publicitaire et de règles d'autorisation personnalisables. Ce guide n'ajoute pas d'extension au navigateur intégré à la console et ne modifie pas les 1 719 règles de protection du profil fourni avec nanoDNS.
 
 ## 1. Ce que peut faire le filtrage DNS
 
