@@ -8,7 +8,7 @@
 
 **Langues :** [English (default)](README.md) · Français
 
-**Pour commencer :** [**Télécharger nanoDNS**](https://github.com/niakw/nanoDNS-Encore/releases/latest) · [**Installer sur PS5**](docs/INSTALL.fr.md) · [**Bloquer les pubs du navigateur**](docs/PS5_BROWSER_AD_BLOCKING.fr.md)
+**Pour commencer :** [**Installer avec Payload Manager**](docs/INSTALL.fr.md) · [Téléchargement ZIP manuel](https://github.com/niakw/nanoDNS-Encore/releases/latest) · [**Bloquer les pubs du navigateur**](docs/PS5_BROWSER_AD_BLOCKING.fr.md)
 
 **Gérer et personnaliser :** [Configuration DNS](docs/DNS_POLICY.fr.md) · [Mises à jour Payload Manager](docs/PAYLOAD_MANAGER_MIGRATION.fr.md)
 
