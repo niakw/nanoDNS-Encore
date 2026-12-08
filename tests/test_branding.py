@@ -28,6 +28,14 @@ class DocumentationContracts(unittest.TestCase):
     self.assertIn(b.name,a.read_text(encoding="utf-8"))
     self.assertIn(a.name,b.read_text(encoding="utf-8"))
 
+ def test_own_runtime_branding_without_upstream_byline(self):
+  source=(ROOT/"main.c").read_text(encoding="utf-8")
+  self.assertIn('#define APP_NAME "nanoDNS-Encore"',source)
+  self.assertIn('#define APP_COPYRIGHT "By niakw"',source)
+  self.assertNotIn('#define APP_COPYRIGHT "(c) Drakmor"',source)
+  self.assertIn('print_banner(void)',source)
+  self.assertIn('send_startup_notification(',source)
+
  def test_english_install_is_default(self):
   en=(ROOT/"README.md").read_text(encoding="utf-8")
   self.assertIn("(docs/INSTALL.md)",en)

@@ -32,9 +32,11 @@
 #error "Define PLATFORM_PS4 or PLATFORM_PS5"
 #endif
 
-#define APP_NAME "NanoDNS"
+#define APP_NAME "nanoDNS-Encore"
 #define APP_VERSION "0.4-13.60.4"
-#define APP_COPYRIGHT "(c) Drakmor"
+/* Runtime/notification identification of this maintained fork. The upstream
+ * author is credited separately in README and docs/CREDITS.md. */
+#define APP_COPYRIGHT "By niakw"
 #define DATA_DIR "/data/nanodns"
 #define CONFIG_PATH DATA_DIR "/nanodns4096.ini"
 #define LEGACY_CONFIG_PATH DATA_DIR "/nanodns.ini"

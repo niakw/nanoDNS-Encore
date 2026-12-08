@@ -16,6 +16,9 @@
 
 > **Développement sur main (non publié) :** l’INI sélectionné est la seule politique de domaines active. Le profil embarqué sert uniquement à l’installation. Les règles suivent l’ordre du fichier (première correspondance gagnante), après les exceptions explicites. Conserver les groupes prioritaires recommandés en tête ; les modifier à vos risques et périls. Une règle correctement commentée n’est pas une erreur de démarrage. Un profil sélectionné illisible déclenche un mode de secours DNS local, explicitement journalisé. En cas de dépassement de capacité ou de taille, les règles acceptées sont conservées et les requêtes sans correspondance reçoivent SERVFAIL sans DNS amont. Cette récupération DNS ne constitue pas un pare-feu système. Les binaires publiés v0.4-13.60.4 conservent leur comportement historique.
 
+
+**Catalogue Payload Manager personnalisé :** [`payloads/payloads.json`](payloads/payloads.json). Ce catalogue de développement référence nanoDNS-Encore et nanoFirewall-Encore. Les ELF proviennent de compilations CI réussies, indépendamment des releases officielles. Voir [`payloads/README.md`](payloads/README.md). La bannière et la notification de démarrage identifient la version Encore avec **By niakw** ; les crédits du code d’origine restent dans la documentation.
+
 > **Recommandé pour une protection réseau multicouche : nanoDNS-Encore + [nanoFirewall-Encore](https://github.com/niakw/nanoFirewall-Encore).** Combinez le filtrage DNS avec des contrôles indépendants des paquets et du routage pour une protection complémentaire. Aucune de ces couches, seule ou combinée, ne garantit une isolation réseau totale.
 
 
