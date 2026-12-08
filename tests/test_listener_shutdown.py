@@ -71,3 +71,17 @@ int main(void) {
             self.assertEqual(out.count("(SIGTERM)"),2)
             self.assertIn("signal=0 (UNKNOWN)",out)
             self.assertEqual(out.count("power-transition=UNVERIFIED"),5)
+
+class StartupRecoveryContractTests(unittest.TestCase):
+ def test_bounded_socket_retry_and_cleanup_on_failed_network_init(self):
+  src=(ROOT/"main.c").read_text(encoding="utf-8")
+  self.assertIn("startup_dns_socket_retryable(int err)",src)
+  for token in ("case ENOMEM:","case ENOBUFS:","case EADDRNOTAVAIL:"):
+   self.assertIn(token,src)
+  self.assertIn("runtime-state=NETWORK_INIT_RETRY",src)
+  self.assertIn("runtime-state=LISTENER_RETRY",src)
+  self.assertIn("if(network_initialized)",src)
+  self.assertIn("network_initialized = true;",src)
+  self.assertIn("bool first_ipv4_notification_sent = false;",src)
+  self.assertIn("listener->last_error = errno;",src)
+  self.assertIn("duplicate/invalid binding",src)

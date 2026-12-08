@@ -3401,13 +3401,17 @@ open_server_socket4(const app_config_t *cfg) {
 
   fd = socket(AF_INET, SOCK_DGRAM, 0);
   if(fd < 0) {
+    int saved = errno;
     log_errno("socket(server-ipv4)");
+    errno = saved;
     return -1;
   }
 
   if(set_socket_nonblocking(fd) != 0) {
+    int saved = errno;
     log_errno("nonblocking(server-ipv4)");
     close(fd);
+    errno = saved;
     return -1;
   }
 
@@ -3941,6 +3945,7 @@ main(void) {
   int instance_fd = -1;
   struct sigaction stop_action;
   bool first_ipv4_notification_sent = false;
+  bool network_initialized = false;
 
   for(size_t i = 0; i < MAX_UPSTREAMS; ++i) {
     upstream_fds[i] = -1;
@@ -4101,7 +4106,11 @@ main(void) {
   /* A transient SceNet/pool allocation failure is not a DNS policy
    * failure. Retain the singleton and retry without allocating policy
    * buffers or claiming that DNS is listening in the meantime. */
-  while(g_running && net_init() != 0) {
+  while(g_running) {
+    if(net_init() == 0) {
+      network_initialized = true;
+      break;
+    }
     log_printf("[nanodns] runtime-state=NETWORK_INIT_RETRY; DNS NOT_LISTENING; retry in 1000ms\n");
     struct timespec retry_pause = {.tv_sec=1, .tv_nsec=0};
     (void)nanosleep(&retry_pause, NULL);
@@ -4241,8 +4250,12 @@ shutdown:
   }
   log_printf("[nanodns] shutdown: closing upstream sockets\n");
   close_upstream_sockets(upstream_fds, MAX_UPSTREAMS);
-  log_printf("[nanodns] shutdown: releasing SceNet pool\n");
-  net_fini();
+  if(network_initialized) {
+    log_printf("[nanodns] shutdown: releasing SceNet pool\n");
+    net_fini();
+  } else {
+    log_printf("[nanodns] shutdown: no initialized SceNet pool to release\n");
+  }
   log_printf("[nanodns] shutdown: complete\n");
   log_stop_phase("STOP_RETURN", "network-cleanup");
   logger_fini();
