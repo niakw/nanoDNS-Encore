@@ -2,6 +2,10 @@
 
 **Langues :** [English (default)](DNS_POLICY.md) | Français
 
+## Release actuelle 0.4-13.60.5 — l'INI sélectionné fait autorité
+
+Le fichier INI sélectionné définit la politique active : exceptions explicites puis overrides ordonnés (première correspondance gagnante). Le profil embarqué sert de modèle d'installation/secours, pas de couche obligatoire cachée. Un profil inaccessible ou trop grand déclenche des protections DNS locales journalisées. La section .4 ci-dessous reste historique.
+
 ## Politique de la Release
 
 0.4-13.60.4 livre [`nanodns4096.ini`](../nanodns4096.ini) et compile les mêmes **1719 motifs obligatoires** dans l'ELF. Cet ensemble contient le noyau canonique historique de 124 règles et un inventaire étendu d'éditeurs multi-plateformes. Il s'agit d'un inventaire DNS indicatif, pas d'une preuve de couverture exhaustive.
