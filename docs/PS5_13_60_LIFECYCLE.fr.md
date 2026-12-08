@@ -2,6 +2,10 @@
 
 **Langues :** [English (default)](PS5_13_60_LIFECYCLE.md) | Français
 
+## Release 0.4-13.60.5 — preuve du démarrage normal
+
+Les journaux du candidat sur firmware 13.60 confirment 57/57 blocages locaux, 4/4 résolutions A autorisées et les deux écoutes actives, sans erreur runtime visible. Aucune séquence de fin d'arrêt ou panne SceNet provoquée : récupération, extinction et veille/réveil restent non qualifiés sur cette version.
+
 ## Versions et validation
 
 **0.4-13.60.4 : TEST UTILISATEUR RÉUSSI sur firmware 13.60 pour le démarrage et le chemin DNS A observé.** La trace du 28 novembre montre 1719 règles / 0 exception, les deux écoutes loopback, 15/15 requêtes A protégées observées bloquées localement et 7/7 requêtes A autorisées observées résolues par le premier DNS amont. Aucun arrêt n'apparaît dans cette trace : extinction/veille/réveil .4 restent à vérifier. L'ancienne 0.4-13.60.2 dispose séparément d'un essai utilisateur positif d'extinction/rallumage.
