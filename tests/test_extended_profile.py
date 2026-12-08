@@ -44,7 +44,7 @@ class ExtendedProfileTests(unittest.TestCase):
         publisher = (ROOT / ".github/workflows/publish-rc.yml").read_text(encoding="utf-8")
         historical = (ROOT / ".github/workflows/package-install-zip.yml").read_text(encoding="utf-8")
         self.assertIn("nanodns4096.ini", publisher)
-        self.assertIn("v0.4-13.60.4", publisher)
+        self.assertIn("v0.4-13.60.5", publisher)
         self.assertIn("nanodns.ini", historical)
         self.assertNotIn("nanodns4096.ini", historical)
 
