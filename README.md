@@ -164,6 +164,10 @@ This order lets the packet/routing layer establish itself before the DNS compani
 
 A green build and static tests are **necessary but insufficient**. One real-user firmware 13.60 startup/DNS/shutdown/power-on trial has succeeded. Repeatable DNS, rest/resume and controller-wake checks without crashes or storage repair remain required before broader stability claims. Other firmware and the secondary build have **no user hardware validation**. Even then, deleting this repository and returning to stock nanoDNS would **remove the compiled mandatory rule enforcement and lifecycle fixes**. Keep the independent repository and its audit history rather than returning to the original payload.
 
+## PS5 browser ads and redirect loops
+
+**Optional DNS-based ad and tracker blocking:** for websites opened in the PS5 browser, we recommend a [private, configurable AdGuard DNS account](https://adguard-dns.io/) with Control D unfiltered as an availability fallback. This may reduce certain advertising redirects, but is **not a browser ad blocker** and cannot guarantee ad-free pages or working download links. The shipped non-filtering upstreams do not block ads. See the [complete browser DNS guide](docs/PS5_BROWSER_AD_BLOCKING.md) ([français](docs/PS5_BROWSER_AD_BLOCKING.fr.md)).
+
 ## Security limits
 
 This is **not a firewall**. Direct IP connections, alternative/encrypted DNS, cached addresses, TCP DNS, pre-payload traffic and unknown hostnames remain possible. Use an independent WAN-deny policy for strict network isolation. Wide wildcard patterns and shared delivery infrastructure can also create false positives. See [security](SECURITY.md) and [test plan](docs/TEST_PLAN.md).

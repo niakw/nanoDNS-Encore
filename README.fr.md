@@ -132,6 +132,10 @@ Cet ordre permet à la couche paquet/routage de s'établir avant la couche DNS. 
 
 **Un premier test utilisateur sur firmware 13.60 est positif, mais ce n'est pas encore une qualification complète.** Un build vert ne prouve ni le fonctionnement des autres firmwares, ni la veille/reprise, ni l'absence durable de problème de stockage. Même après ces essais, revenir au binaire original fait perdre les **règles compilées obligatoires** et les corrections du runtime. Conserve notre dépôt indépendant et son historique pour le suivi et les futures corrections.
 
+## Publicités et redirections du navigateur PS5
+
+**Filtrage DNS optionnel :** pour réduire certaines publicités, certains traqueurs et les redirections du navigateur PS5, nous recommandons un compte [AdGuard DNS privé et personnalisable](https://adguard-dns.io/), avec **Control D sans filtrage en secours**. Ce n'est **pas** un bloqueur de contenu intégré au navigateur : il ne supprimera pas toutes les publicités ni toutes les boucles de téléchargement. Les DNS amont livrés par défaut ne filtrent pas les publicités. Voir le [guide complet en français](docs/PS5_BROWSER_AD_BLOCKING.fr.md) ([English](docs/PS5_BROWSER_AD_BLOCKING.md)).
+
 ## Limites
 
 Aucun DNS local ne peut bloquer toutes les IP directes, les DNS alternatifs ou chiffrés, les caches et les communications avant chargement. Une interdiction stricte du WAN exige un pare-feu externe. Voir [sécurité](SECURITY.fr.md).
