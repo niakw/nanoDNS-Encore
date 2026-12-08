@@ -5,6 +5,10 @@
 **Statut : Release GitHub standard ; test utilisateur du chemin DNS 0.4-13.60.4 réussi sur firmware 13.60, vérifications de cycle de vie/protocole encore ouvertes.** Un build seul ne prouve ni une extinction correcte, ni un réveil à la manette, ni une reprise de veille fiable.
 
 
+## Release 0.4-13.60.5 — test matériel du chemin DNS (8 décembre 2026)
+
+Deux journaux `0.4-13.60.5-dev` sur firmware 13.60 montrent **61 requêtes A, 57/57 blocages locaux et 4/4 résolutions autorisées**. Les deux écoutes sont actives, les profils comportent **1719 ou 1718 règles**, et aucune erreur runtime n'apparaît. Ces traces ne prouvent ni extinction, ni veille, ni réveil, ni récupération forcée, ni AAAA ou secours DNS amont.
+
 ## Release 0.4-13.60.4 — test utilisateur du chemin DNS (28 novembre 2026)
 
 **TEST UTILISATEUR RÉUSSI : démarrage, chargement du profil prioritaire, blocage A protégé et résolution A autorisée sur firmware 13.60.** Le journal transmis identifie `NanoDNS v0.4-13.60.4-dev`, build de développement utilisé pour qualifier ce comportement de Release.
