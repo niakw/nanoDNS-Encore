@@ -114,6 +114,9 @@ typedef struct {
   char log_path[MAX_LOG_PATH];
   config_warning_t warnings[MAX_CONFIG_WARNINGS];
   size_t warning_count;
+  size_t excess_rules, excess_exceptions;
+  bool input_truncated;
+  bool policy_safeguard;
 } app_config_t;
 
 typedef struct {
@@ -2379,7 +2382,8 @@ config_add_exception(app_config_t *cfg, const char *mask) {
 /* Read complete physical lines within the existing file-size budget.
  * A malformed line is consumed in full, never parsed as multiple rules.
  * Return 1 for a valid line, 2 for a discarded line, 0 for EOF, -1 for I/O
- * or file-size failure. The byte limit also covers a file growing after fstat. */
+ * failure, or -2 for the byte budget (discard the incomplete line).
+ * The byte limit also covers a file growing after fstat. */
 static int
 read_config_line(FILE *fp, char *line, size_t cap, size_t *bytes) {
   size_t used = 0;
@@ -2389,7 +2393,7 @@ read_config_line(FILE *fp, char *line, size_t cap, size_t *bytes) {
     seen = true;
     if(*bytes >= MAX_CONFIG_FILE_BYTES) {
       errno = EFBIG;
-      return -1;
+      return -2;
     }
     ++*bytes;
     if(ch == '\n') break;
@@ -2575,10 +2579,9 @@ load_config(const char *path, app_config_t *cfg) {
     errno = EINVAL;
     return -1;
   }
-  if(config_stat.st_size < 0 ||
-     (uintmax_t)config_stat.st_size > MAX_CONFIG_FILE_BYTES) {
+  if(config_stat.st_size < 0) {
     (void)close(fd);
-    errno = EFBIG;
+    errno = EINVAL;
     return -1;
   }
   fp = fdopen(fd, "r");
@@ -2669,9 +2672,11 @@ load_config(const char *path, app_config_t *cfg) {
           config_add_warning(cfg,
                              "[nanodns] warning: %s:%zu exception mask too long, ignoring '%s'\n",
                              path, line_no, key);
-        } else if(rc == -4 || rc == -5) {
+        } else if(rc == -5) {
+          ++cfg->excess_exceptions;
+        } else if(rc == -4) {
           (void)fclose(fp);
-          errno = rc == -5 ? E2BIG : ENOMEM;
+          errno = ENOMEM;
           return -1;
         }
       }
@@ -2783,15 +2788,20 @@ load_config(const char *path, app_config_t *cfg) {
         config_add_warning(cfg,
                            "[nanodns] warning: %s:%zu override mask too long, ignoring '%s'\n",
                            path, line_no, key);
-      } else if(rc == -4 || rc == -5) {
+      } else if(rc == -5) {
+        ++cfg->excess_rules;
+      } else if(rc == -4) {
         (void)fclose(fp);
-        errno = rc == -5 ? E2BIG : ENOMEM;
+        errno = ENOMEM;
         return -1;
       }
     }
   }
 
-  if(line_status < 0 || ferror(fp)) {
+  if(line_status == -2 && !ferror(fp)) {
+    cfg->input_truncated = true;
+    config_add_warning(cfg, "[nanodns] warning: %s: input byte budget reached; incomplete line discarded\n", path);
+  } else if(line_status < 0 || ferror(fp)) {
     int saved = errno ? errno : EIO;
     fclose(fp);
     errno = saved;
@@ -2801,11 +2811,25 @@ load_config(const char *path, app_config_t *cfg) {
     return -1;
   }
 
-  if(cfg->upstream_count == 0) {
+  if(cfg->input_truncated || cfg->excess_rules || cfg->excess_exceptions) {
+    /* Keep accepted rules in order, but do not forward unmatched requests
+     * when policy completeness cannot be established. */
+    cfg->policy_safeguard = true;
+    cfg->upstream_count = 0;
+  } else if(cfg->upstream_count == 0) {
     config_apply_builtin_upstreams(cfg);
   }
 
   return 0;
+}
+
+/* No allocations, no second domain inventory, no external traffic.
+ * Release only this process's partial configuration allocations. */
+static void
+config_enter_safeguard(app_config_t *cfg) {
+  config_release(cfg);
+  config_set_defaults(cfg);
+  cfg->policy_safeguard = true;
 }
 
 static void
@@ -3744,6 +3768,16 @@ handle_dns_request(const app_config_t *cfg, int server_fd, int *upstream_fds,
     }
   }
 
+  if(cfg->policy_safeguard) {
+    if(build_error_response(request, request_len, &question, 2, response,
+                            sizeof(response), &response_len) == 0) {
+      send_dns_response_to_client(server_fd, response, response_len,
+                                  client_addr, client_len, "safeguard-servfail",
+                                  "sendto(client, safeguard)");
+    }
+    return;
+  }
+
   {
     char via[INET_ADDRSTRLEN];
 
@@ -3936,8 +3970,7 @@ main(void) {
 
   if(selection < 0 || load_config(config_path, &cfg) != 0) {
     load_errno = selection < 0 ? config_errno : errno;
-    config_release(&cfg);
-    config_set_defaults(&cfg);
+    config_enter_safeguard(&cfg);
   } else {
     config_loaded = 1;
   }
@@ -3969,15 +4002,15 @@ main(void) {
   }
 
   if(!config_loaded) {
-    log_printf("[nanodns] startup refused: config-load-failed path=%s errno=%d; no DNS listeners started\n",
+    log_printf("[nanodns] config-load-failed path=%s errno=%d; safeguard=local-only; no upstream DNS\n",
                config_path, load_errno);
-    logger_fini();
-    config_release(&cfg);
-    close(instance_fd);
-    return EXIT_FAILURE;
   }
-  log_printf("[nanodns] config-source=file selected-path=%s effective-rules=%zu policy-order=first-match\n",
-             config_path, cfg.rule_count);
+  log_printf("[nanodns] config-source=%s selected-path=%s effective-rules=%zu policy-order=first-match\n",
+             config_loaded ? "file" : "safeguard", config_path, cfg.rule_count);
+  if(cfg.policy_safeguard) {
+    log_printf("[nanodns] policy-state=DEGRADED_LOCAL_ONLY excess-rules=%zu excess-exceptions=%zu input-truncated=%d\n",
+               cfg.excess_rules, cfg.excess_exceptions, (int)cfg.input_truncated);
+  }
 
   if(g_log_file != NULL) {
     log_printf("[nanodns] log file: %s\n", cfg.log_path);

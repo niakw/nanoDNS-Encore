@@ -59,10 +59,28 @@ class DynamicConfigParser(unittest.TestCase):
                     size_t expected_exceptions = strtoul(argv[3], NULL, 10);
                     app_config_t cfg = {{0}};
                     int rc = load_config(argv[1], &cfg);
-                    if (expected_rules > MAX_RULES || expected_exceptions > MAX_EXCEPTIONS) {{
-                        int saved = errno;
+                    if (expected_rules < 9000 && (expected_rules > MAX_RULES || expected_exceptions > MAX_EXCEPTIONS)) {{
+                        if (rc != 0 || !cfg.policy_safeguard || cfg.upstream_count) return 19;
+                        if (cfg.rule_count != (expected_rules > MAX_RULES ? MAX_RULES : expected_rules)) return 20;
+                        if (cfg.exception_count != (expected_exceptions > MAX_EXCEPTIONS ? MAX_EXCEPTIONS : expected_exceptions)) return 23;
+                        if (cfg.excess_rules != (expected_rules > MAX_RULES ? expected_rules - MAX_RULES : 0)) return 24;
+                        if (cfg.excess_exceptions != (expected_exceptions > MAX_EXCEPTIONS ? expected_exceptions - MAX_EXCEPTIONS : 0)) return 25;
                         config_release(&cfg);
-                        return rc != 0 && saved == E2BIG ? 0 : 19;
+                        return 0;
+                    }}
+                    if (expected_rules == 9000) return 99;
+                    if (expected_rules == 9001) {{
+                        if (rc != 0 || !cfg.input_truncated || !cfg.policy_safeguard || cfg.upstream_count || cfg.rule_count != 1) return 40;
+                        if (strcmp(cfg.rules[0].mask, "first.example.test")) return 41;
+                        config_release(&cfg);
+                        return 0;
+                    }}
+                    if (expected_rules == 9002) {{
+                        if (rc == 0) return 42;
+                        config_enter_safeguard(&cfg);
+                        if (!cfg.policy_safeguard || cfg.upstream_count || cfg.rules || cfg.exceptions) return 43;
+                        config_release(&cfg);
+                        return 0;
                     }}
                     if (rc != 0) return 10;
                     if (cfg.rule_count != expected_rules) return 11;
@@ -150,10 +168,24 @@ class DynamicConfigParser(unittest.TestCase):
             run = subprocess.run([str(exe), str(ini), "3", "1"],
                                  text=True, capture_output=True)
             self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
-            # Reject both count overflows, not silently truncate to 4096.
+            # Retain exactly the first bounded rules and enter local-only mode on overflow.
             for suffix, nr, ne in [(body.replace("[exceptions]", "overflow.example.test=0.0.0.0\n[exceptions]"), 4097, 4096), (body + "overflow.example.test\n", 4096, 4097)]:
                 ini.write_text(suffix, encoding="utf-8")
                 run = subprocess.run([str(exe), str(ini), str(nr), str(ne)], text=True, capture_output=True)
+                self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+
+            ini.write_bytes(b"[overrides]\nfirst.example.test=0.0.0.0\n"
+                            + b"#" + b"x" * (4096 * 1024) + b"\n"
+                            + b"late.example.test=0.0.0.0\n")
+            run = subprocess.run([str(exe), str(ini), "9001", "0"],
+                                 text=True, capture_output=True)
+            self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+            missing = root / "missing.ini"
+            link = root / "symlink.ini"
+            link.symlink_to(ini)
+            for unsafe in (missing, link, root):
+                run = subprocess.run([str(exe), str(unsafe), "9002", "0"],
+                                     text=True, capture_output=True)
                 self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
 
 if __name__ == "__main__":

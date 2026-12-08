@@ -73,7 +73,10 @@ class PolicyIntegrityTests(unittest.TestCase):
         self.assertIn("dns_response_has_blocked_target(cfg, response", C)
         self.assertIn("effective_override(cfg, owner)", C)
         self.assertIn("effective_override(cfg, target)", C)
-        self.assertIn("startup refused: config-load-failed", C)
+        self.assertIn("config-load-failed", C)
+        self.assertIn("config_enter_safeguard(&cfg)", C)
+        self.assertLess(C.index("if(cfg->policy_safeguard)", C.index("handle_dns_request(")),
+                        C.index("forward_query_to_upstream(cfg, request"))
         self.assertNotIn("terminate_existing_instances(", C)
         self.assertNotIn("SO_REUSEADDR", C)
 

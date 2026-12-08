@@ -10,7 +10,7 @@ Runtime policy storage is bounded to **4,096 overrides + 4,096 exceptions**, wit
 
 ## Next build policy
 
-> **Development on main (not released):** the selected INI is the only active domain policy. The embedded default is an installation template only. Overrides are evaluated in file order (first match wins), after explicit exceptions. Keep the recommended priority groups first; edit them only at your own risk. A valid commented rule is not a startup error. An unreadable selected profile refuses startup with a diagnostic instead of silently activating a different policy. The published v0.4-13.60.4 binaries retain their historical behavior.
+> **Development on main (not released):** the selected INI is the only active domain policy. The embedded default is an installation template only. Overrides are evaluated in file order (first match wins), after explicit exceptions. Keep the recommended priority groups first; edit them only at your own risk. A valid commented rule is not a startup error. An unreadable selected profile enters explicitly logged local-only DNS safeguard mode. The published v0.4-13.60.4 binaries retain their historical behavior.
 
 The following sections describe the historical v0.4-13.60.4 release, not main.
 
@@ -38,4 +38,4 @@ The trace does not establish AAAA behavior on hardware, later-upstream failover,
 
 ## Development: malformed-line recovery
 
-The parser ignores individual malformed masks, IPv4 values, missing separators, invalid control bytes and overlong physical lines, with bounded warnings. Both `#` and `;` work for full-line and inline comments. UTF-8 BOM, CRLF and a final line without a newline are supported. A malformed section header suspends parsing of that section until the next valid header. Actual file access/I/O failures, memory allocation failure and the existing file/rule capacity ceilings still reject startup; a partial or truncated policy is not silently activated in these cases. No rule inventory or resolver defaults are changed.
+The parser ignores individual malformed masks, IPv4 values, missing separators, invalid control bytes and overlong physical lines, with bounded warnings. Both `#` and `;` work for full-line and inline comments. UTF-8 BOM, CRLF and a final line without a newline are supported. A malformed section header suspends parsing of that section until the next valid header. Capacity and byte-budget overflow preserve the accepted prefix, discard excess entries and suspend upstream requests. File access/I/O or allocation failure releases partial configuration and enables allocation-free local SERVFAIL without a second domain inventory. Degraded mode is explicitly logged; instance admission, socket and shutdown checks are unchanged. No rule inventory or resolver defaults are changed.
