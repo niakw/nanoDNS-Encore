@@ -47,7 +47,7 @@ jobs:
           test -s ci-payload/nanodns.elf
           python3 - <<'PY'
           from pathlib import Path
-          import hashlib
+          import hashlib,json
           source=Path('ci-payload/nanodns.elf').read_bytes()
           assert source[:4]==b'\x7fELF', 'Not an ELF'
           assert b'By niakw' in source, 'Expected Encore startup identification'
@@ -55,7 +55,14 @@ jobs:
           destination=Path('payloads/nanodns.elf')
           destination.parent.mkdir(exist_ok=True)
           destination.write_bytes(source)
-          print('nanoDNS ELF SHA-256:',hashlib.sha256(source).hexdigest())
+          digest=hashlib.sha256(source).hexdigest()
+          catalog=Path('payloads/payloads.json')
+          listing=json.loads(catalog.read_text(encoding='utf-8'))
+          own=[p for p in listing['payloads'] if p.get('id')=='nanodns-encore']
+          assert len(own)==1 and own[0]['filename']=='nanodns.elf'
+          own[0]['checksum']=digest
+          catalog.write_text(json.dumps(listing,indent=2,ensure_ascii=False)+'\n',encoding='utf-8')
+          print('nanoDNS ELF SHA-256:',digest)
           PY
       - name: Commit only the verified built ELF
         env:
@@ -64,7 +71,7 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add payloads/nanodns.elf
+          git add payloads/nanodns.elf payloads/payloads.json
           if git diff --cached --quiet; then
             echo "ELF already current."
             exit 0

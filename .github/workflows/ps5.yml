@@ -5,10 +5,12 @@ on:
     paths-ignore:
       - "**/*.md"
       - "**/*.txt"
+      - "payloads/**"
   pull_request:
     paths-ignore:
       - "**/*.md"
       - "**/*.txt"
+      - "payloads/**"
   workflow_dispatch:
 
 permissions:
