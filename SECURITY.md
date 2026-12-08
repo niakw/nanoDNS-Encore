@@ -2,6 +2,10 @@
 
 
 **Language:** English (default) | [Français](SECURITY.fr.md)
+## 0.4-13.60.5 — selected policy boundary
+
+The selected INI controls active ordered exceptions and overrides. The embedded default is an installation/recovery template; no extra hidden mandatory deny layer overrides the chosen file. Configuration errors enter explicit local-only DNS safeguards, not system-wide firewall enforcement. The following .4 section is historical.
+
 ## What this fork protects
 
 The 0.4-13.60.4 built-in denylist contains **1719 mandatory masks**, including the 124-rule canonical core from [nanoDNS Console Blocklist](https://github.com/niakw/nanodns-console-blocklist). Matching queries handled by this **running** UDP DNS payload are answered locally, before configured exceptions are considered. AAAA and other types are answered without the matching IPv4 address; unsupported multi-question / non-IN requests are not relayed.
