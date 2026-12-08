@@ -67,6 +67,11 @@ class DynamicConfigParser(unittest.TestCase):
                     if (rc != 0) return 10;
                     if (cfg.rule_count != expected_rules) return 11;
                     if (cfg.exception_count != expected_exceptions) return 12;
+                    if (expected_rules == 2 && expected_exceptions == 0) {{
+                        const override_rule_t *r = effective_override(&cfg, "order.example.test");
+                        if (!r || strcmp(r->text, "192.0.2.1")) return 21;
+                        if (effective_override(&cfg, "commented.example.test")) return 22;
+                    }}
                     if (cfg.rule_capacity < cfg.rule_count) return 13;
                     if (cfg.exception_capacity < cfg.exception_count) return 14;
                     if (expected_rules == MAX_RULES && strcmp(cfg.rules[MAX_RULES-1].mask, "rule-4095.example.test")) return 15;
@@ -103,6 +108,13 @@ class DynamicConfigParser(unittest.TestCase):
             for path, nr, ne in [(profile, actual_count, 0)]:
                 run = subprocess.run([str(exe), str(path), str(nr), str(ne)], text=True, capture_output=True)
                 self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+            # Valid comments are ignored and the first matching rule wins.
+            ini.write_text("[overrides]\n#commented.example.test=0.0.0.0\n"
+                           ";commented.example.test=0.0.0.0\n"
+                           "order.example.test=192.0.2.1\n"
+                           "order.*.test=0.0.0.0\n", encoding="utf-8")
+            run = subprocess.run([str(exe), str(ini), "2", "0"], text=True, capture_output=True)
+            self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
             # Reject both count overflows, not silently truncate to 4096.
             for suffix, nr, ne in [(body.replace("[exceptions]", "overflow.example.test=0.0.0.0\n[exceptions]"), 4097, 4096), (body + "overflow.example.test\n", 4096, 4097)]:
                 ini.write_text(suffix, encoding="utf-8")

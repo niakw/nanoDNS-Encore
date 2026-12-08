@@ -8,6 +8,12 @@
 
 Le stockage runtime est borné à **4 096 overrides + 4 096 exceptions**, avec un INI limité à 4 Mio. Les motifs obligatoires compilés sont évalués avant les exceptions utilisateur.
 
+## Politique du prochain build
+
+> **Développement sur main (non publié) :** l’INI sélectionné est la seule politique de domaines active. Le profil embarqué sert uniquement à l’installation. Les règles suivent l’ordre du fichier (première correspondance gagnante), après les exceptions explicites. Conserver les groupes prioritaires recommandés en tête ; les modifier à vos risques et périls. Une règle correctement commentée n’est pas une erreur de démarrage. Un profil sélectionné illisible entraîne un refus de démarrage journalisé plutôt que l’activation silencieuse d’une autre politique. Les binaires publiés v0.4-13.60.4 conservent leur comportement historique.
+
+Les sections suivantes décrivent le comportement historique de la release 0.4-13.60.4, pas celui de main.
+
 ## Sélection et repli
 
 Le runtime sélectionne d'abord `/data/nanodns/nanodns4096.ini`. L'ancien `/data/nanodns/nanodns.ini` n'est utilisé que si le fichier prioritaire n'existe pas. Les deux fichiers ne sont **jamais fusionnés, réécrits l'un dans l'autre ni gérés simultanément**.

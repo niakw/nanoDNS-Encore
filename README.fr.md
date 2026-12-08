@@ -14,6 +14,8 @@
 
 ---
 
+> **Développement sur main (non publié) :** l’INI sélectionné est la seule politique de domaines active. Le profil embarqué sert uniquement à l’installation. Les règles suivent l’ordre du fichier (première correspondance gagnante), après les exceptions explicites. Conserver les groupes prioritaires recommandés en tête ; les modifier à vos risques et périls. Une règle correctement commentée n’est pas une erreur de démarrage. Un profil sélectionné illisible entraîne un refus de démarrage journalisé plutôt que l’activation silencieuse d’une autre politique. Les binaires publiés v0.4-13.60.4 conservent leur comportement historique.
+
 > **Recommandé pour une protection réseau multicouche : nanoDNS-Encore + [nanoFirewall-Encore](https://github.com/niakw/nanoFirewall-Encore).** Combinez le filtrage DNS avec des contrôles indépendants des paquets et du routage pour une protection complémentaire. Aucune de ces couches, seule ou combinée, ne garantit une isolation réseau totale.
 
 

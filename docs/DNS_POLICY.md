@@ -8,6 +8,12 @@
 
 Runtime policy storage is bounded to **4,096 overrides + 4,096 exceptions**, with a 4 MiB INI ceiling. Mandatory compiled masks are evaluated before user exceptions.
 
+## Next build policy
+
+> **Development on main (not released):** the selected INI is the only active domain policy. The embedded default is an installation template only. Overrides are evaluated in file order (first match wins), after explicit exceptions. Keep the recommended priority groups first; edit them only at your own risk. A valid commented rule is not a startup error. An unreadable selected profile refuses startup with a diagnostic instead of silently activating a different policy. The published v0.4-13.60.4 binaries retain their historical behavior.
+
+The following sections describe the historical v0.4-13.60.4 release, not main.
+
 ## Selection and fallback
 
 The runtime selects `/data/nanodns/nanodns4096.ini` first. It uses legacy `/data/nanodns/nanodns.ini` only when the preferred file does not exist. The two files are **never merged, rewritten into one another or jointly managed**.
