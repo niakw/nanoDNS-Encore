@@ -25,7 +25,7 @@
       "name": "nanoFirewall-Encore",
       "filename": "nanofirewall.elf",
       "url": "https://github.com/niakw/nanoFIREWALL-Encore/releases/download/v0.1.2/nanofirewall.elf",
-      "description": "Resident packet and routing firewall for console firmware 13.60. Official stable release ELF; check firmware compatibility and configuration.",
+      "description": "Resident firewall with packet/route enforcement and firmware-gated admission. Stable GitHub release; check hardware compatibility and configuration.",
       "version": "0.1.2",
       "last_update": "2026-12-06",
       "category": "Networking",
