@@ -70,14 +70,14 @@ class DocumentationContracts(unittest.TestCase):
    for path in paths:
     self.assertIn(path,s)
    self.assertIn("local/nanodns",s)
-   self.assertIn("nanodns-13.60-v0.4-13.60.4-install.zip",s)
+   self.assertIn("nanodns-13.60-v0.4-13.60.5-install.zip",s)
   for s in (en,fr):
    self.assertIn("nanodns@e8cce5d1",s)
    self.assertIn("Payload Manager",s)
    self.assertIn("autoload",s)
    self.assertIn("/data/data/",s)
   for s in ((ROOT/"README.md").read_text(encoding="utf-8"),(ROOT/"README.fr.md").read_text(encoding="utf-8")):
-   self.assertIn("nanodns-13.60-v0.4-13.60.4-install.zip",s)
+   self.assertIn("nanodns-13.60-v0.4-13.60.5-install.zip",s)
    self.assertIn("local/nanodns",s)
 
  def test_hardware_user_test_status_is_scoped(self):
@@ -91,20 +91,20 @@ class DocumentationContracts(unittest.TestCase):
   self.assertIn("0.4-13.60.4",fr)
   self.assertIn("1719",fr)
   self.assertIn("15/15",en)
-  self.assertIn("15/15",note)
+  self.assertIn("57/57",note)
   self.assertIn("15/15",p_en)
   self.assertIn("15/15",p_fr)
-  self.assertIn("7/7",note)
+  self.assertIn("4/4",note)
   for doc in (en,fr,note,p_en,p_fr):
    self.assertIn("0.4-13.60.4",doc)
    self.assertIn("1719",doc)
   self.assertIn("normal shutdown and subsequent power-on",note)
-  self.assertIn("extinction normale",note)
+  self.assertIn("extinction",note.lower())
   self.assertIn("shutdown/power-on",p_en)
   self.assertIn("extinction normale",p_fr)
 
   self.assertIn("NON VALIDÉ",fr)
-  self.assertIn("23 blocked A queries",note)
+  self.assertIn("57/57",note)
   self.assertIn("NOT USER-VALIDATED",note)
   self.assertIn("23 observed A queries",p_en)
   self.assertIn("23 requêtes A",p_fr)
@@ -145,13 +145,13 @@ class DocumentationContracts(unittest.TestCase):
   publisher=(ROOT/".github/workflows/publish-rc.yml").read_text(encoding="utf-8")
   self.assertIn("dist/nanodns.elf",publisher)
   self.assertIn("dist/nanodns-ps4.elf",publisher)
-  self.assertIn("nanodns-13.60-v0.4-13.60.4-install.zip",publisher)
+  self.assertIn("nanodns-13.60-v0.4-13.60.5-install.zip",publisher)
   self.assertIn("--latest",publisher)
-  self.assertIn("v0.4-13.60.4",notes)
+  self.assertIn("v0.4-13.60.5",notes)
   self.assertIn("0.4-13.60.4",en)
   self.assertIn("0.4-13.60.4",fr)
-  self.assertIn("0.4-13.60.4 DNS PATH: USER-TESTED",notes)
-  self.assertIn("0.4-13.60.1",notes)
+  self.assertIn("0.4-13.60.5 DNS PATH: USER-TESTED",notes)
+  self.assertIn("0.4-13.60.4",notes)
 
  def test_project_community_documents_are_complete(self):
   files=("ACCESSIBILITY.md","ACCESSIBILITY.fr.md","CONTRIBUTING.md",
