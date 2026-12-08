@@ -123,7 +123,7 @@ jobs:
         with:
           name: release-ps4
           path: dist
-      - name: Package two-file FTP ZIP and checksum manifests
+      - name: Package FTP ZIP with payload, policy and repository link
         shell: bash
         run: |
           set -euo pipefail
@@ -136,16 +136,19 @@ jobs:
           mkdir -p package/data/pldmgr/payloads/local/nanodns package/data/nanodns
           cp dist/nanodns.elf package/data/pldmgr/payloads/local/nanodns/nanodns.elf
           cp dist/nanodns4096.ini package/data/nanodns/nanodns4096.ini
+          cp link-payload-custom-repo.md package/data/nanodns/link-payload-custom-repo.md
           (
             cd package
             zip -q -X -D "../$BUNDLE" \
               data/pldmgr/payloads/local/nanodns/nanodns.elf \
-              data/nanodns/nanodns4096.ini
+              data/nanodns/nanodns4096.ini \
+              data/nanodns/link-payload-custom-repo.md
           )
           unzip -t "$BUNDLE"
-          test "$(unzip -Z -1 "$BUNDLE" | LC_ALL=C sort)" = "$(printf '%s\n' 'data/nanodns/nanodns4096.ini' 'data/pldmgr/payloads/local/nanodns/nanodns.elf' | LC_ALL=C sort)"
+          test "$(unzip -Z -1 "$BUNDLE" | LC_ALL=C sort)" = "$(printf '%s\n' 'data/nanodns/nanodns4096.ini' 'data/nanodns/link-payload-custom-repo.md' 'data/pldmgr/payloads/local/nanodns/nanodns.elf' | LC_ALL=C sort)"
           cmp dist/nanodns.elf <(unzip -p "$BUNDLE" data/pldmgr/payloads/local/nanodns/nanodns.elf)
           cmp dist/nanodns4096.ini <(unzip -p "$BUNDLE" data/nanodns/nanodns4096.ini)
+          cmp link-payload-custom-repo.md <(unzip -p "$BUNDLE" data/nanodns/link-payload-custom-repo.md)
           sha256sum "$BUNDLE" > "$BUNDLE.sha256"
           cat dist/SHA256SUMS "$BUNDLE.sha256"
       - name: Publish GitHub standard release and checked ZIP

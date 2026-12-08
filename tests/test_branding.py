@@ -113,6 +113,24 @@ class DocumentationContracts(unittest.TestCase):
    self.assertIn("Control D",text)
    self.assertIn("shutdown",text.lower())
 
+ def test_installer_includes_manager_link_with_exact_elf(self):
+  p=ROOT/"link-payload-custom-repo.md"
+  self.assertTrue(p.is_file())
+  content=p.read_text(encoding="utf-8")
+  for url in (
+   "https://raw.githubusercontent.com/niakw/nanoDNS-Encore/main/payloads/payloads.json",
+   "https://raw.githubusercontent.com/niakw/nanoFIREWALL-Encore/main/payloads/payloads.json",
+   "https://raw.githubusercontent.com/niakw/nanoDNS-Encore/main/payloads/nanodns.elf",
+   "https://raw.githubusercontent.com/niakw/nanoFIREWALL-Encore/main/payloads/nanofirewall.elf",
+  ):
+   self.assertIn(url,content)
+  for wf in (".github/workflows/ps5.yml",".github/workflows/publish-rc.yml"):
+   s=(ROOT/wf).read_text(encoding="utf-8")
+   self.assertIn("cp link-payload-custom-repo.md",s)
+   self.assertIn("data/nanodns/link-payload-custom-repo.md",s)
+   self.assertIn("data/pldmgr/payloads/local/nanodns/nanodns.elf",s)
+   self.assertIn("cmp link-payload-custom-repo.md",s)
+
  def test_standard_release_documentation(self):
   notes=(ROOT/"release/RELEASE_NOTES.md").read_text(encoding="utf-8")
   en=(ROOT/"README.md").read_text(encoding="utf-8")

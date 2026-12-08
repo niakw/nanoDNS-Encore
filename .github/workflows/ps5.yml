@@ -60,9 +60,13 @@ jobs:
           mkdir -p candidate/data/pldmgr/payloads/local/nanodns candidate/data/nanodns
           cp nanodns.elf candidate/data/pldmgr/payloads/local/nanodns/nanodns.elf
           cp nanodns4096.ini candidate/data/nanodns/nanodns4096.ini
-          (cd candidate && zip -q -X -D "../nanodns-candidate-${GITHUB_SHA}.zip" data/pldmgr/payloads/local/nanodns/nanodns.elf data/nanodns/nanodns4096.ini)
+          cp link-payload-custom-repo.md candidate/data/nanodns/link-payload-custom-repo.md
+          (cd candidate && zip -q -X -D "../nanodns-candidate-${GITHUB_SHA}.zip" data/pldmgr/payloads/local/nanodns/nanodns.elf data/nanodns/nanodns4096.ini data/nanodns/link-payload-custom-repo.md)
           unzip -t "nanodns-candidate-${GITHUB_SHA}.zip"
           cmp nanodns4096.ini <(unzip -p "nanodns-candidate-${GITHUB_SHA}.zip" data/nanodns/nanodns4096.ini)
+          cmp nanodns.elf <(unzip -p "nanodns-candidate-${GITHUB_SHA}.zip" data/pldmgr/payloads/local/nanodns/nanodns.elf)
+          cmp link-payload-custom-repo.md <(unzip -p "nanodns-candidate-${GITHUB_SHA}.zip" data/nanodns/link-payload-custom-repo.md)
+          test "$(unzip -Z -1 "nanodns-candidate-${GITHUB_SHA}.zip" | LC_ALL=C sort)" = "$(printf '%s\n' 'data/nanodns/nanodns4096.ini' 'data/nanodns/link-payload-custom-repo.md' 'data/pldmgr/payloads/local/nanodns/nanodns.elf' | LC_ALL=C sort)"
       - name: Upload candidate installation ZIP
         uses: actions/upload-artifact@v7
         with:
