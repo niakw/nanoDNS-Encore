@@ -4,6 +4,16 @@
 **Language:** English (default) | [Français](CHANGELOG.fr.md)
 
 
+## 0.4-13.60.5 — firmware 13.60 startup resilience and release feed (2026-12-08)
+
+- Retry transient network initialization and IPv4 socket startup; refuse duplicate/broken port-53 binds.
+- Delay first notification until DNS IPv4 listening, guard SceNet cleanup on successful initialization.
+- Release version distinct from `-dev` firmware-test build.
+- One active ordered INI, local-only safeguards, 1719-rule bundled template.
+- Two-app Payload Manager **stable release ELF** feeds with GitHub SHA-256 verification; CI ELFs separated from update channel.
+- Bilingual guides for source setup, autoload migration and rollback.
+- User log evidence: 57/57 protected A responses, 4/4 permitted A responses; power lifecycle not established.
+
 ## 0.4-13.60.4 — extended policy release, firmware 13.60 DNS-path user test passed (2026-11-28)
 
 - Promote bounded dynamic policy storage to release behavior: 4,096 overrides + 4,096 exceptions, 4 MiB INI ceiling.

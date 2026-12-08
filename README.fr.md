@@ -22,6 +22,14 @@
 > **Recommandé pour une protection réseau multicouche : nanoDNS-Encore + [nanoFirewall-Encore](https://github.com/niakw/nanoFirewall-Encore).** Combinez le filtrage DNS avec des contrôles indépendants des paquets et du routage pour une protection complémentaire. Aucune de ces couches, seule ou combinée, ne garantit une isolation réseau totale.
 
 
+## Release 0.4-13.60.5 — démarrage résilient et mises à jour officielles (8 décembre 2026)
+
+**Chemin DNS testé sur firmware 13.60 :** deux journaux `0.4-13.60.5-dev` montrent 57/57 blocages A locaux, 4/4 résolutions A autorisées via Control D, les deux écoutes locales et aucune erreur runtime. Ils ne prouvent ni extinction, ni veille, ni récupération forcée, ni AAAA ou compatibilité avec d'autres firmwares.
+
+Les erreurs transitoires SceNet/socket IPv4 peuvent être réessayées ; un doublon sur le port 53 reste bloquant. La notification attend l'écoute IPv4, et l'arrêt ne libère SceNet que s'il a été initialisé. L'INI sélectionné porte la politique active (exceptions puis règles ordonnées) ; le profil livré contient 1719 règles, l'un des tests a chargé une version locale à 1718.
+
+**Le catalogue Payload Manager installe désormais les ELF des releases officielles stables, et non les CI `main` `-dev`.** Voir le [guide de transfert autoload local → repo](docs/PAYLOAD_MANAGER_MIGRATION.fr.md) ([English](docs/PAYLOAD_MANAGER_MIGRATION.md)). [Release et ZIP](https://github.com/niakw/nanoDNS-Encore/releases/tag/v0.4-13.60.5).
+
 ## Release 0.4-13.60.4 — profil obligatoire étendu, test utilisateur du 28 novembre 2026
 
 **0.4-13.60.4 est TESTÉE PAR UTILISATEUR sur firmware 13.60 pour le démarrage, la sélection du profil, le blocage des requêtes A protégées et la résolution amont de requêtes A autorisées.** Le journal fourni correspond au build de développement .4 devenu cette Release : sélection de `/data/nanodns/nanodns4096.ini`, **1719 règles / 0 exception**, deux écoutes loopback actives, **15/15 requêtes A protégées observées** répondues localement en `0.0.0.0`, et **7/7 requêtes A autorisées observées** résolues via le premier DNS amont. Aucune erreur runtime n'apparaît dans la trace.

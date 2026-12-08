@@ -26,6 +26,14 @@
 > **Recommended for the most comprehensive network protection: nanoDNS-Encore + [nanoFirewall-Encore](https://github.com/niakw/nanoFirewall-Encore).** Combine DNS filtering with independent packet and routing controls for defense in depth. Neither layer guarantees complete network isolation on its own or in combination.
 
 
+## Release 0.4-13.60.5 — startup recovery and official update tracking (8 December 2026)
+
+**Firmware 13.60 DNS-path tested:** two `0.4-13.60.5-dev` logs show 57/57 protected A requests locally blocked, 4/4 permitted A requests resolved via Control D, both local listeners and no runtime error. They do **not** prove shutdown, standby, forced error recovery, AAAA or any other firmware.
+
+Transient SceNet/IPv4 bind errors can retry; permanent/duplicate port-53 binds remain fatal. The startup notification waits for a live IPv4 listener, and SceNet is only released if initialized. The selected INI defines active ordered overrides (first match after explicit exceptions); the shipped default remains 1719 rules but one user profile had 1718.
+
+**Payload Manager now installs official stable release ELFs rather than unqualified `main` CI builds.** See the [safe local-to-repo autoload migration](docs/PAYLOAD_MANAGER_MIGRATION.md) ([français](docs/PAYLOAD_MANAGER_MIGRATION.fr.md)). [Release and installation ZIP](https://github.com/niakw/nanoDNS-Encore/releases/tag/v0.4-13.60.5).
+
 ## Release 0.4-13.60.4 — extended mandatory profile, user-tested on 28 November 2026
 
 **0.4-13.60.4 is USER-TESTED on firmware 13.60 for startup, profile selection, protected A-query blocking and permitted A-query upstream resolution.** The submitted runtime log identifies the .4 development build used to qualify this release behavior, selects `/data/nanodns/nanodns4096.ini`, loads **1719 rules / 0 exceptions**, opens both loopback listeners, answers **15/15 observed protected A queries locally with `0.0.0.0`**, and returns **7/7 observed permitted A queries through the first configured upstream**. No runtime error is visible in the supplied trace.

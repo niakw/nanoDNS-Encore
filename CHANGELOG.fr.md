@@ -3,6 +3,16 @@
 **Langues :** [English (default)](CHANGELOG.md) | Français
 
 
+## 0.4-13.60.5 — résilience du démarrage et catalogue stable (8 décembre 2026)
+
+- Réessai des échecs transitoires SceNet et socket IPv4 ; refus des doublons sur le port 53.
+- Notification après écoute IPv4 réelle ; nettoyage SceNet conditionnel à son initialisation.
+- Version officielle distincte du binaire `-dev` testé.
+- INI actif ordonné, secours DNS local et profil distribué à 1719 règles.
+- Catalogue Payload Manager à deux applications basé sur les **ELF stables officiels** et leurs SHA-256 GitHub, séparé des CI.
+- Guides anglais/français d'installation depuis une source et de transfert d'autoload.
+- Logs matériels : 57/57 requêtes A protégées, 4/4 résolutions autorisées ; arrêt/veille non démontrés.
+
 ## 0.4-13.60.4 — profil étendu publié, test utilisateur du chemin DNS réussi sur firmware 13.60 (28 novembre 2026)
 
 - Stockage dynamique borné en comportement de Release : 4 096 overrides + 4 096 exceptions, INI limité à 4 Mio.

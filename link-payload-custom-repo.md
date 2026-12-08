@@ -23,4 +23,4 @@ Cette archive d'installation contient déjà l'ELF de son application, dans `dat
 
 The direct ELF links above support manual installation. This installation archive already includes its own application's ELF at `data/pldmgr/payloads/local/<application>/<application>.elf`. Check firmware suitability and configuration before autoload, and do not run duplicate resident instances or a standalone app alongside its nanoSUITE integration.
 
-ELFs on `main` are successful-CI candidates, **not official releases or proof of hardware qualification**. A running process does not prove that filtering is active.
+**The repository catalog installs stable release ELF assets and their verified SHA-256.** `main` ELFs remain separate development candidates; see `docs/PAYLOAD_MANAGER_MIGRATION.md` for local-to-repo autoload migration. A running process does not prove that filtering is active.
