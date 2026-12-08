@@ -2,6 +2,10 @@
 
 **Language:** English (default) | [Français](DNS_POLICY.fr.md)
 
+## Current release 0.4-13.60.5 — selected file controls the policy
+
+The selected INI defines the live domain policy: explicit exceptions precede first-match ordered overrides. The embedded default is an installation/recovery template, not an extra hidden mandatory layer. Unreadable/oversized configurations enter clearly logged local-only DNS safeguards. The old .4 mandatory-mask section below remains historical.
+
 ## Release policy
 
 0.4-13.60.4 ships [`nanodns4096.ini`](../nanodns4096.ini) and compiles the same **1719 mandatory masks** into the ELF. The set includes the historical 124-rule canonical core and a broader multi-platform publisher inventory. It is a best-effort DNS inventory, not proof of exhaustive service coverage.
