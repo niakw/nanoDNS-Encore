@@ -18,7 +18,7 @@
 
 ---
 
-> **Development on main (not released):** the selected INI is the only active domain policy. The embedded default is an installation template only. Overrides are evaluated in file order (first match wins), after explicit exceptions. Keep the recommended priority groups first; edit them only at your own risk. A valid commented rule is not a startup error. An unreadable selected profile refuses startup with a diagnostic instead of silently activating a different policy. The published v0.4-13.60.4 binaries retain their historical behavior.
+> **Development on main (not released):** the selected INI is the only active domain policy. The embedded default is an installation template only. Overrides are evaluated in file order (first match wins), after explicit exceptions. Keep the recommended priority groups first; edit them only at your own risk. A valid commented rule is not a startup error. An unreadable selected profile enters explicitly logged local-only DNS safeguard mode. If policy capacity or the input byte budget is exceeded, accepted rules are preserved and unmatched requests receive local SERVFAIL without upstream forwarding. This is DNS-only recovery, not a system-wide firewall. The published v0.4-13.60.4 binaries retain their historical behavior.
 
 > **Recommended for the most comprehensive network protection: nanoDNS-Encore + [nanoFirewall-Encore](https://github.com/niakw/nanoFirewall-Encore).** Combine DNS filtering with independent packet and routing controls for defense in depth. Neither layer guarantees complete network isolation on its own or in combination.
 
