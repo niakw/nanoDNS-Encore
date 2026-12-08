@@ -32,7 +32,7 @@ jobs:
           current="$(gh api "repos/$GH_REPO/commits/main" --jq .sha)"
           if [ "$current" != "$BUILD_SHA" ]; then
             echo "current=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::CI candidate $BUILD_SHA superseded by main $current; no ELF or manifest write"
+            echo "::notice::CI candidate $BUILD_SHA superseded by main $current; no development ELF write"
           else
             echo "current=true" >> "$GITHUB_OUTPUT"
           fi
@@ -50,14 +50,14 @@ jobs:
           run-id: ${{ github.event.workflow_run.id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: ci-payload
-      - name: Verify payload and copy to source-controlled catalog
+      - name: Verify development ELF without changing the stable repository catalog
         if: steps.main_gate.outputs.current == 'true'
         run: |
           set -euo pipefail
           test -s ci-payload/nanodns.elf
           python3 - <<'PY'
           from pathlib import Path
-          import hashlib,json,re
+          import hashlib,re
           source=Path('ci-payload/nanodns.elf').read_bytes()
           assert source[:4]==b'\x7fELF', 'Not an ELF'
           assert b'By niakw' in source, 'Expected Encore startup identification'
@@ -66,15 +66,8 @@ jobs:
           destination.parent.mkdir(exist_ok=True)
           destination.write_bytes(source)
           digest=hashlib.sha256(source).hexdigest()
-          catalog=Path('payloads/payloads.json')
-          listing=json.loads(catalog.read_text(encoding='utf-8'))
-          own=[p for p in listing['payloads'] if p.get('id')=='nanodns-encore']
-          assert len(own)==1 and own[0]['filename']=='nanodns.elf'
           match=re.search(r'^#define APP_VERSION "([^"]+)"',Path('main.c').read_text(encoding='utf-8'),re.M)
           assert match and match.group(1).encode('ascii') in source, 'ELF/runtime version mismatch'
-          own[0]['version']=match.group(1)
-          own[0]['checksum']=digest
-          catalog.write_text(json.dumps(listing,indent=2,ensure_ascii=False)+'\n',encoding='utf-8')
           print('nanoDNS ELF SHA-256:',digest)
           PY
       - name: Commit only the verified built ELF
@@ -85,7 +78,7 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add payloads/nanodns.elf payloads/payloads.json
+          git add payloads/nanodns.elf
           if git diff --cached --quiet; then
             echo "ELF already current."
             exit 0
