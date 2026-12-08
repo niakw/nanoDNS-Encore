@@ -139,6 +139,7 @@ typedef struct {
 } server_listener_t;
 
 static volatile sig_atomic_t g_running = 1;
+static volatile sig_atomic_t g_stop_signal = 0;
 static int g_libnet_mem_id = -1;
 static int g_debug_enabled = 1;
 static FILE *g_log_file = NULL;
@@ -5514,8 +5515,19 @@ net_fini(void) {
 
 static void
 on_signal(int signo) {
-  (void)signo;
+  g_stop_signal = signo;
   g_running = 0;
+}
+
+/* Log only in ordinary execution context, never in the signal handler.
+ * A received signal is not proof of an OS power transition or its sender. */
+static void
+log_stop_phase(const char *phase, const char *stage) {
+  sig_atomic_t observed = g_stop_signal;
+  const char *name = observed == SIGTERM ? "SIGTERM" :
+                     observed == SIGINT ? "SIGINT" : "UNKNOWN";
+  log_printf("[nanodns] lifecycle phase=%s stage=%s signal=%d (%s); power-transition=UNVERIFIED\n",
+             phase, stage, (int)observed, name);
 }
 
 int
@@ -5564,13 +5576,20 @@ main(void) {
   }
 
   /* Admission precedes config/log mutations and all SceNet work. */
-  if(!g_running) return EXIT_SUCCESS;
+  if(!g_running) {
+    log_stop_phase("STOP_RETURN", "before-lock");
+    return EXIT_SUCCESS;
+  }
   instance_fd = acquire_instance_lock(INSTANCE_LOCK_PATH);
   if(instance_fd < 0) {
     log_printf("[nanodns] startup refused: instance lock unavailable (errno=%d)\n", errno);
     return EXIT_FAILURE;
   }
-  if(!g_running) { close(instance_fd); return EXIT_SUCCESS; }
+  if(!g_running) {
+    log_stop_phase("STOP_RETURN", "before-config");
+    close(instance_fd);
+    return EXIT_SUCCESS;
+  }
 
   int selection = select_config_path(CONFIG_PATH, LEGACY_CONFIG_PATH, &config_path);
   if(selection == 1) {
@@ -5661,6 +5680,7 @@ main(void) {
    * cleanup can leave the platform in an inconsistent shutdown state.
    * A second instance will fail to bind the already occupied DNS port. */
   if(!g_running) {
+    log_stop_phase("STOP_RETURN", "before-privilege-init");
     logger_fini();
     config_release(&cfg);
     close(instance_fd);
@@ -5675,6 +5695,7 @@ main(void) {
   }
 
   if(!g_running) {
+    log_stop_phase("STOP_RETURN", "before-network-init");
     logger_fini();
     config_release(&cfg);
     close(instance_fd);
@@ -5790,6 +5811,7 @@ main(void) {
   }
 
 shutdown:
+  log_stop_phase("STOP_BEGIN", "network-cleanup");
   log_printf("[nanodns] shutdown: closing local listeners\n");
   for(size_t i = 0; i < SERVER_LISTENER_COUNT; ++i) {
     invalidate_server_listener(&listeners[i]);
@@ -5799,6 +5821,7 @@ shutdown:
   log_printf("[nanodns] shutdown: releasing SceNet pool\n");
   net_fini();
   log_printf("[nanodns] shutdown: complete\n");
+  log_stop_phase("STOP_RETURN", "network-cleanup");
   logger_fini();
   config_release(&cfg);
   close(instance_fd);

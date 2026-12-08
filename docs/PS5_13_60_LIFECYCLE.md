@@ -54,3 +54,7 @@ The user reported another failed controller power-on, without a system error thi
 ## 2026-11-28: coexistence review after firewall hard lock
 
 The DNS resident remains independent and performs no IPFW control calls. The main listener poll and idle wait now check shutdown in 100 ms slices; cancellation is checked before SceNet initialization and listener retries. With debug disabled, startup logs the profile and rule count rather than synchronously writing each rule; per-query evidence remains enabled. No filtering, INI precedence, resolver or privilege changes are made. This does not establish the cause of the console freeze or qualify controller wake.
+
+## Development: stop-signal evidence
+
+The next development build records the last observed `SIGINT` or `SIGTERM` in a `sig_atomic_t` variable. `STOP_BEGIN` and `STOP_RETURN` report the signal and lifecycle stage from normal execution context, before cleanup and before closing the logger respectively. Early startup cancellation is also reported; before logger initialization, persistent file evidence is not guaranteed. A signal value of zero is unknown. These markers do not identify the sender, prove an OS power transition or establish that a configuration edit caused the stop. Existing shutdown milestones and DNS policy remain unchanged. No release or hardware qualification is implied.

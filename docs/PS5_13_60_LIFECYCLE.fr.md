@@ -51,3 +51,7 @@ Un nouvel échec de démarrage par manette a été signalé, sans erreur systèm
 ## 28 novembre 2026 : contre-revue après le gel du firewall
 
 Le résident DNS reste indépendant et ne fait aucun appel de contrôle IPFW. La boucle des sockets et l'attente sans écoute vérifient l'arrêt par tranches de 100 ms ; l'annulation est vérifiée avant l'initialisation SceNet et les tentatives de réouverture. Hors debug, le journal indique le profil et le nombre de règles, sans écrire chaque règle au démarrage ; les traces de requêtes restent disponibles. Aucun changement de filtrage, de priorité INI, de résolveur ou de privilèges. Le gel de la console et le réveil par manette restent à qualifier.
+
+## Développement : diagnostic du signal d’arrêt
+
+Le prochain build de développement mémorise le dernier `SIGINT` ou `SIGTERM` reçu dans une variable `sig_atomic_t`. Les marqueurs `STOP_BEGIN` et `STOP_RETURN` indiquent le signal et l’étape du cycle de vie hors du gestionnaire de signal, avant le nettoyage puis avant la fermeture du journal. Les annulations au démarrage sont également signalées ; avant l’initialisation du journal, la persistance sur fichier n’est pas garantie. Un signal de valeur zéro est inconnu. Ces marqueurs ne permettent pas d’identifier l’émetteur, de prouver une transition d’alimentation système ni d’attribuer l’arrêt à une modification de configuration. Les étapes de nettoyage et la politique DNS restent inchangées. Aucune nouvelle release ni qualification matérielle n’est revendiquée.
