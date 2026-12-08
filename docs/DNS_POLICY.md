@@ -35,3 +35,7 @@ Once a mandatory override is selected, that request never enters the upstream pa
 The .4 user trace shows the preferred profile selected, **1719 rules / 0 exceptions**, both loopback listeners, **15/15 observed protected A queries answered locally**, and **7/7 observed permitted A queries resolved through the first upstream**. No runtime error is visible in the supplied trace.
 
 The trace does not establish AAAA behavior on hardware, later-upstream failover, system-wide absence of DNS bypass, shutdown/rest/wake or long-term stability. See [validation plan](TEST_PLAN.md) and [security boundary](../SECURITY.md).
+
+## Development: malformed-line recovery
+
+The parser ignores individual malformed masks, IPv4 values, missing separators, invalid control bytes and overlong physical lines, with bounded warnings. Both `#` and `;` work for full-line and inline comments. UTF-8 BOM, CRLF and a final line without a newline are supported. A malformed section header suspends parsing of that section until the next valid header. Actual file access/I/O failures, memory allocation failure and the existing file/rule capacity ceilings still reject startup; a partial or truncated policy is not silently activated in these cases. No rule inventory or resolver defaults are changed.

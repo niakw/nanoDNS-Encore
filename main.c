@@ -2376,6 +2376,54 @@ config_add_exception(app_config_t *cfg, const char *mask) {
   return 0;
 }
 
+/* Read complete physical lines within the existing file-size budget.
+ * A malformed line is consumed in full, never parsed as multiple rules.
+ * Return 1 for a valid line, 2 for a discarded line, 0 for EOF, -1 for I/O
+ * or file-size failure. The byte limit also covers a file growing after fstat. */
+static int
+read_config_line(FILE *fp, char *line, size_t cap, size_t *bytes) {
+  size_t used = 0;
+  bool bad = false, seen = false;
+  int ch;
+  while((ch = fgetc(fp)) != EOF) {
+    seen = true;
+    if(*bytes >= MAX_CONFIG_FILE_BYTES) {
+      errno = EFBIG;
+      return -1;
+    }
+    ++*bytes;
+    if(ch == '\n') break;
+    if(ch == 0 || (ch < 32 && ch != '\t' && ch != '\r') || ch == 127)
+      bad = true;
+    if(used + 1 < cap) line[used++] = (char)ch;
+    else bad = true;
+  }
+  if(ch == EOF && ferror(fp)) return -1;
+  if(!seen) return 0;
+  if(used && line[used - 1] == '\r') --used;
+  line[used] = '\0';
+  if(memchr(line, '\r', used) != NULL) bad = true;
+  return bad ? 2 : 1;
+}
+
+/* Validate mask syntax at the INI boundary, before adding any rule. */
+static bool
+config_mask_valid(const char *mask) {
+  bool has_label = false;
+  size_t length = strlen(mask);
+  if(!length || mask[0] == '.' || strstr(mask, "..")) return false;
+  for(size_t i = 0; i < length; ++i) {
+    unsigned char c = (unsigned char)mask[i];
+    if((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+       (c >= '0' && c <= '9') || c == '_' || c == '-') {
+      has_label = true;
+    } else if(c != '*' && c != '.') {
+      return false;
+    }
+  }
+  return has_label || !strcmp(mask, "*");
+}
+
 /* Upstream defaults are connection settings, not domain policy. */
 
 static void
@@ -2501,7 +2549,8 @@ load_config(const char *path, app_config_t *cfg) {
   } section = SECTION_NONE;
   FILE *fp;
   char line[512];
-  size_t line_no = 0;
+  size_t line_no = 0, bytes_read = 0;
+  int line_status;
   bool replace_upstreams = false;
 
   config_release(cfg);
@@ -2543,7 +2592,7 @@ load_config(const char *path, app_config_t *cfg) {
   cfg->rule_count = 0;
   cfg->exception_count = 0;
 
-  while(fgets(line, sizeof(line), fp) != NULL) {
+  while((line_status = read_config_line(fp, line, sizeof(line), &bytes_read)) > 0) {
     char *s;
     char *eq;
     char *key;
@@ -2552,23 +2601,35 @@ load_config(const char *path, app_config_t *cfg) {
 
     ++line_no;
 
-    /* Reject truncated lines instead of accepting a shortened block mask. */
-    size_t line_length = strlen(line);
-    if(line_length == sizeof(line) - 1 && line[line_length - 1] != '\n') {
-      fclose(fp);
-      errno = E2BIG;
-      return -1;
+    if(line_status == 2) {
+      config_add_warning(cfg, "[nanodns] warning: %s:%zu invalid or overlong line, ignoring\n",
+                         path, line_no);
+      /* An invalid section header must not leave the previous section active. */
+      if(*trim(line) == '[') section = SECTION_NONE;
+      continue;
     }
 
+    /* Accept a UTF-8 BOM only at the beginning of the file. */
+    if(line_no == 1 && strlen(line) >= 3 &&
+       (unsigned char)line[0] == 0xef && (unsigned char)line[1] == 0xbb &&
+       (unsigned char)line[2] == 0xbf) {
+      memmove(line, line + 3, strlen(line + 3) + 1);
+    }
     s = trim(line);
 
     if(*s == '\0' || *s == '#' || *s == ';') {
       continue;
     }
 
+    strip_inline_comment(s);
+    if(*s == '\0') continue;
+
     if(*s == '[') {
       char *end = strchr(s, ']');
-      if(end == NULL) {
+      if(end == NULL || *trim(end + 1) != '\0') {
+        section = SECTION_NONE;
+        config_add_warning(cfg, "[nanodns] warning: %s:%zu malformed section, ignoring\n",
+                           path, line_no);
         continue;
       }
 
@@ -2590,11 +2651,6 @@ load_config(const char *path, app_config_t *cfg) {
       continue;
     }
 
-    strip_inline_comment(s);
-    if(*s == '\0') {
-      continue;
-    }
-
     if(section == SECTION_EXCEPTIONS) {
       eq = strchr(s, '=');
       if(eq != NULL) {
@@ -2602,6 +2658,11 @@ load_config(const char *path, app_config_t *cfg) {
       }
 
       key = trim(s);
+      if(!config_mask_valid(key)) {
+        config_add_warning(cfg, "[nanodns] warning: %s:%zu invalid exception mask, ignoring\n",
+                           path, line_no);
+        continue;
+      }
       if(*key != '\0') {
         int rc = config_add_exception(cfg, key);
         if(rc == -3) {
@@ -2619,6 +2680,8 @@ load_config(const char *path, app_config_t *cfg) {
 
     eq = strchr(s, '=');
     if(eq == NULL) {
+      config_add_warning(cfg, "[nanodns] warning: %s:%zu missing '=', ignoring\n",
+                         path, line_no);
       continue;
     }
 
@@ -2627,6 +2690,8 @@ load_config(const char *path, app_config_t *cfg) {
     value = trim(eq + 1);
 
     if(*key == '\0' || *value == '\0') {
+      config_add_warning(cfg, "[nanodns] warning: %s:%zu empty key or value, ignoring\n",
+                         path, line_no);
       continue;
     }
 
@@ -2704,6 +2769,11 @@ load_config(const char *path, app_config_t *cfg) {
         }
       }
     } else if(section == SECTION_OVERRIDES) {
+      if(!config_mask_valid(key)) {
+        config_add_warning(cfg, "[nanodns] warning: %s:%zu invalid override mask, ignoring\n",
+                           path, line_no);
+        continue;
+      }
       int rc = config_add_rule(cfg, key, value);
       if(rc == -2) {
         config_add_warning(cfg,
@@ -2721,8 +2791,10 @@ load_config(const char *path, app_config_t *cfg) {
     }
   }
 
-  if(ferror(fp)) {
+  if(line_status < 0 || ferror(fp)) {
+    int saved = errno ? errno : EIO;
     fclose(fp);
+    errno = saved;
     return -1;
   }
   if(fclose(fp) != 0) {

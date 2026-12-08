@@ -72,6 +72,13 @@ class DynamicConfigParser(unittest.TestCase):
                         if (!r || strcmp(r->text, "192.0.2.1")) return 21;
                         if (effective_override(&cfg, "commented.example.test")) return 22;
                     }}
+                    if (expected_rules == 3 && expected_exceptions == 1) {{
+                        if (strcmp(cfg.rules[0].mask, "first.example.test")) return 30;
+                        if (strcmp(cfg.rules[1].mask, "middle.example.test")) return 31;
+                        if (strcmp(cfg.rules[2].mask, "last.example.test")) return 32;
+                        if (strcmp(cfg.exceptions[0].mask, "valid.example.test")) return 33;
+                        if (cfg.warning_count < 6) return 34;
+                    }}
                     if (cfg.rule_capacity < cfg.rule_count) return 13;
                     if (cfg.exception_capacity < cfg.exception_count) return 14;
                     if (expected_rules == MAX_RULES && strcmp(cfg.rules[MAX_RULES-1].mask, "rule-4095.example.test")) return 15;
@@ -114,6 +121,34 @@ class DynamicConfigParser(unittest.TestCase):
                            "order.example.test=192.0.2.1\n"
                            "order.*.test=0.0.0.0\n", encoding="utf-8")
             run = subprocess.run([str(exe), str(ini), "2", "0"], text=True, capture_output=True)
+            self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+            # Real parser: BOM, CRLF, inline comments, malformed rules,
+            # overlong physical lines, binary bytes, and EOF without newline.
+            ini.write_bytes(
+                b"\xef\xbb\xbf[overrides] # valid section\r\n"
+                b"  # ignored.example.test=0.0.0.0\r\n"
+                b"  ; ignored2.example.test=0.0.0.0\r\n"
+                b"first.example.test=0.0.0.0 # inline\r\n"
+                b"invalid mask.example.test=0.0.0.0\n"
+                b"bad@mask.example.test=0.0.0.0\n"
+                b"missing-equals\n"
+                b"invalid-ip.example.test=not-an-ip\n"
+                b"empty.example.test=\n"
+                + b"x" * 511 + b"suffix.example.test=0.0.0.0\n"
+                + b"nul.example.test=0.0.0.0\x00hidden\n"
+                + b"control.example.test=0.0.0.0\x01\n"
+                + b"#" + b"x" * 700 + b"\n"
+                + b"middle.example.test=0.0.0.0 ; inline\n"
+                + b"[exceptions] trailing-junk\n"
+                + b"wrong-section.example.test=0.0.0.0\n"
+                + b"[exceptions] ; valid section\n"
+                + b"bad exception.example.test\n"
+                + b"valid.example.test\n"
+                + b"[overrides]\n"
+                + b"last.example.test=0.0.0.0"
+            )
+            run = subprocess.run([str(exe), str(ini), "3", "1"],
+                                 text=True, capture_output=True)
             self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
             # Reject both count overflows, not silently truncate to 4096.
             for suffix, nr, ne in [(body.replace("[exceptions]", "overflow.example.test=0.0.0.0\n[exceptions]"), 4097, 4096), (body + "overflow.example.test\n", 4096, 4097)]:

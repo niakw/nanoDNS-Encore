@@ -35,3 +35,7 @@ Dès qu'une règle obligatoire correspond, la requête n'entre jamais dans le ch
 La trace utilisateur .4 montre le profil prioritaire sélectionné, **1719 règles / 0 exception**, les deux écoutes loopback, **15/15 requêtes A protégées observées répondues localement**, et **7/7 requêtes A autorisées observées résolues par le premier DNS amont**. Aucune erreur runtime n'est visible.
 
 La trace ne démontre pas AAAA sur matériel, le secours vers les DNS suivants, l'absence globale de contournement DNS, l'extinction/veille/réveil ni la stabilité longue durée. Voir le [plan de validation](TEST_PLAN.fr.md) et le [périmètre sécurité](../SECURITY.fr.md).
+
+## Développement : récupération des lignes malformées
+
+Le parseur ignore individuellement les motifs invalides, les valeurs IPv4 incorrectes, les séparateurs manquants, les caractères de contrôle invalides et les lignes trop longues, avec des avertissements bornés. `#` et `;` fonctionnent en début ou en fin de ligne. BOM UTF-8, CRLF et dernière ligne sans saut final sont acceptés. Un en-tête de section malformé suspend la lecture de cette section jusqu'au prochain en-tête valide. Les échecs réels d'accès/lecture, d'allocation mémoire et les limites existantes de taille ou de capacité restent des motifs de refus de démarrage ; aucune politique partielle n'est activée silencieusement dans ces cas. L'inventaire des règles et les résolveurs par défaut ne changent pas.
