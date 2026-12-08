@@ -1,118 +1,88 @@
-# nanoDNS 13.60 — v0.4-13.60.4
+# nanoDNS Encore v0.4-13.60.5 — stable release
 
-**Standard GitHub Release · firmware 13.60 targeted · 28 November 2026**
+**8 December 2026 · firmware 13.60 target · By niakw · compared with v0.4-13.60.4**
 
-## What changes
+## What's new since v0.4-13.60.4
 
-0.4-13.60.4 promotes the extended policy/runtime work from development candidate to release:
+### Resident boot and shutdown safety
+- **Transient SceNet startup recovery:** retries temporary network/pool initialization failures without releasing the singleton resident; logs `DNS NOT_LISTENING` until DNS can actually listen.
+- **Transient IPv4 socket recovery:** retries resource exhaustion, interrupted startup and temporarily unavailable bind addresses. A duplicate daemon owning UDP 53 (`EADDRINUSE`) or a permanently invalid bind still fails rather than claiming protection.
+- **Honest native notification:** displayed only after the actual IPv4 DNS listener is active, including on successful recovery.
+- **Safe SceNet teardown:** only calls `net_fini()` when network initialization succeeded. Prior exclusive instance locking, signal handling and bounded shutdown remain.
+- **Distinct release identity:** the official `0.4-13.60.5` binary is separate from the user-tested `0.4-13.60.5-dev` candidate.
 
-- **1719 mandatory DNS masks**, including the historical 124-rule canonical core.
-- Bounded dynamic storage for **4,096 overrides + 4,096 exceptions**, with a 4 MiB INI ceiling.
-- Preferred profile: `/data/nanodns/nanodns4096.ini`.
-- Compatibility fallback: legacy `/data/nanodns/nanodns.ini` only when the preferred file is absent. The runtime never merges or double-manages the two profiles.
-- Ordered Control D unfiltered then AdGuard DNS non-filtering upstreams: `76.76.2.0`, `76.76.10.0`, `94.140.14.140`, `94.140.14.141`, 1500 ms per resolver.
-- Bounded listener shutdown waits, nonblocking UDP sockets and reduced startup log volume without changing DNS policy.
-- Existing file creation/read hardening remains: `O_CREAT | O_EXCL | O_NOFOLLOW` for safe creation, no-symlink descriptor reads and compiled-policy fallback.
+### Active policy and safeguards
+- The **selected INI is the active policy**: explicit exceptions precede first-match overrides in file order. The embedded default is an installation/recovery template, not an extra hidden mandatory layer over the selected INI.
+- Preferred `/data/nanodns/nanodns4096.ini`; legacy `nanodns.ini` only when the preferred profile is absent. Never merge or double-manage both profiles.
+- Shipped configuration: **1719 rules**, **0 exceptions**, four UDP upstreams (Control D `76.76.2.0` / `76.76.10.0`, then AdGuard `94.140.14.140` / `94.140.14.141`). Each resolver has a 1500 ms timeout. A locally edited profile may differ, as in the 1718-rule hardware trace.
+- Invalid individual INI lines are skipped, not treated as a reason to discard the entire configuration. Size/capacity overflows preserve accepted rules and prevent unsafe unmatched upstream forwarding; unreadable configurations enter an explicitly logged local-only DNS safeguard.
+- DNS filtering is **not** a packet firewall, complete WAN isolation, or a guarantee against traffic before the payload starts.
 
-## Boot and resident lifecycle hardening
+### Payload Manager: real stable-release update tracking
+- **Two-app Encore catalog**, with separate icons, hosted in both nanoDNS-Encore and nanoFIREWALL-Encore. The icon URL was revised to refresh stale icon cache.
+- Important update-channel fix: the catalog fields Payload Manager actually installs from — **`url`, `version` and `checksum` — now reference the official stable GitHub release ELF**, not the latest development CI file on `main`.
+- Both releases' published ELF asset SHA-256 digests are validated; missing/invalid digests fail closed. The separate `payloads/*.elf` files on `main` remain **development candidates** and never silently become official catalog updates.
+- The two JSON catalogs reconcile periodically. **Add only one source**, not both mirrors.
 
-0.4-13.60.4 also contains a substantial startup/shutdown hardening pass that is independent from the 1719-rule expansion:
+## Hardware evidence — firmware 13.60, 8 December 2026
 
-- **Single-resident admission before side effects:** nanoDNS acquires a kernel-owned, nonblocking record lock at `/data/nanodns/resident.lock` **before** config creation/selection, log rotation or SceNet initialization. A duplicate launch is refused instead of allowing two residents to partially initialize.
-- **No PID guessing or forced replacement:** the lock is released automatically by the kernel when the process exits; no stale PID-file logic, process-structure guessing or `SIGKILL` replacement is used.
-- **Earlier and safer cancellation:** `SIGINT`/`SIGTERM` handlers are installed with `sigaction()` before resident admission. Startup rechecks the stop condition before privilege/network initialization, listener creation and startup notification.
-- **Nonblocking DNS sockets:** local IPv4/IPv6 listeners and upstream UDP sockets are nonblocking. Upstream reply waits are split into at most **100 ms** polling slices so shutdown is observed promptly instead of waiting for a full resolver timeout.
-- **Bounded listener shutdown:** listener waits are bounded and stop-aware, reducing the risk of a resident blocking console shutdown while waiting on UDP activity.
-- **Distinct resident identity:** the current-generation console resident thread requests the label `nanodns-encore` and logs the label syscall result and PID, while the installation path and payload filename remain unchanged for Payload Manager compatibility.
-- **Reduced synchronous boot logging:** normal startup records the selected profile and rule count instead of synchronously dumping the full rule inventory.
-- **Strict profile selection:** `nanodns4096.ini` is preferred; legacy `nanodns.ini` is consulted only when the preferred path is absent. The two profiles are never merged or double-managed.
-- **Fail-closed deny path:** once a mandatory override matches, the request can never fall through to an upstream resolver, even if construction of the local blocked response fails.
-- **DNS wire hardening:** malformed/ambiguous names are rejected and protected alias checks cover Answer, Authority and Additional response sections.
+**0.4-13.60.5 DNS PATH: USER-TESTED.** The two submitted `0.4-13.60.5-dev` logs together show **61 observed A queries**, **57/57 protected requests answered locally with `0.0.0.0`** and **4/4 permitted requests answered through Control D**. Both IPv4 and IPv6 loopback listeners were active. The selected files contained **1719 and 1718 rules**, respectively, with zero exceptions. **No runtime failure is visible.**
 
-These changes reduce risky work during boot and improve deterministic cleanup, but they are not a claim of a firmware-level power-management fix. Hardware shutdown/controller-wake/rest behavior remains version-specific and must be validated separately.
+**NOT USER-VALIDATED:** v0.4-13.60.5 shutdown completion, standby/resume, controller wake, forced SceNet/socket failure recovery, AAAA coverage, later-resolver failover, repeated power cycles, other firmware and the secondary console ELF. These are not established by the logs. Older versions have separate user-reported normal shutdown and subsequent power-on evidence, not proof for this build.
 
-## Additional 0.4-13.60.3 hardware field report
+## Install: ZIP versus repository-managed updates
 
-Community issue **#4** provides unusually complete firmware 13.60 evidence for the previous 0.4-13.60.3 release: cold start after full power-off, controller power-on, single-instance startup, A and AAAA protected-name blocking, permitted Control D resolution, and rest/resume all passed. The tester recorded **273 responses, all NOERROR**, with no timeout or SERVFAIL. After resume, one stale-upstream drain triggered a reconnect and the same query then resolved immediately, with later queries normal.
+**FTP-ready ZIP:** `nanodns-13.60-v0.4-13.60.5-install.zip`. It contains exactly three files:
 
-The report does **not** test AdGuard failover or forced timeout/SERVFAIL/REFUSED behavior. It is kept as a public hardware-reference report rather than treated as an unresolved defect.
+- `data/pldmgr/payloads/local/nanodns/nanodns.elf`
+- `data/nanodns/nanodns4096.ini`
+- `data/nanodns/link-payload-custom-repo.md`
 
-## Firmware 13.60 user-test evidence — 28 November 2026
+Copy the `data/` tree into console root `/`, producing `/data/pldmgr/payloads/local/nanodns/nanodns.elf` and `/data/nanodns/nanodns4096.ini`. The ZIP is a **manual local installation**, not a repository-managed install.
 
-**0.4-13.60.4 DNS PATH: USER-TESTED.** The supplied runtime trace identifies `NanoDNS v0.4-13.60.4-dev`, the development build used to qualify this release behavior, and shows:
+**Repository source / updates:** Payload Manager → **Settings → Manage Sources → Add Source**, paste:
 
-- `/data/nanodns/nanodns4096.ini` selected.
-- **1719 rules / 0 exceptions / 4 upstreams**, timeout 1500 ms.
-- IPv4 and IPv6 loopback listeners active.
-- **15/15 observed protected A queries** answered locally with `0.0.0.0`.
-- **7/7 observed permitted A queries** returned successful answers through the first configured upstream.
-- No runtime error visible in the provided trace.
+`https://raw.githubusercontent.com/niakw/nanoDNS-Encore/main/payloads/payloads.json`
 
-**Validation boundary:** the submitted .4 log contains no terminal shutdown sequence. It does not establish .4 shutdown completion, controller wake, rest/resume, AAAA, later-upstream failover, repeated power cycles, endurance or packet-capture proof of system-wide no-leak behavior. Earlier 0.4-13.60.2 has a separate user-reported successful normal shutdown and subsequent power-on. The historical 0.4-13.60.1 logs recorded **23 blocked A queries**. Other firmware and the secondary/older-generation build remain **NOT USER-VALIDATED**.
+This single feed also includes nanoFirewall-Encore; the Firewall repository's JSON is a mirror, not a second source to add.
 
-## Download and install
+**Move autoload safely from local to repository-managed:** back up the ELF, INI and `/data/pldmgr/autoload.txt`; disable `local/nanodns` autoload; choose **Install** on the stable catalog card **without launching a second resident**; enable autoload only for the newly created `repo/nanodns-encore@…` slot; power off and reboot normally; verify exactly one active DNS listener and the intended policy; only then optionally remove the unused local slot. Preserve `/data/nanodns/` settings and logs. A local slot cannot be automatically paired with a repo entry.
 
-Download **`nanodns-13.60-v0.4-13.60.4-install.zip`**. It contains exactly:
+**Dedicated walkthrough:** [English migration/autoload guide](https://github.com/niakw/nanoDNS-Encore/blob/main/docs/PAYLOAD_MANAGER_MIGRATION.md) · [Guide français](https://github.com/niakw/nanoDNS-Encore/blob/main/docs/PAYLOAD_MANAGER_MIGRATION.fr.md).
 
-```text
-data/pldmgr/payloads/local/nanodns/nanodns.elf
-data/nanodns/nanodns4096.ini
-```
-
-Copy its `data/` tree to the console filesystem root `/`, producing:
-
-```text
-/data/pldmgr/payloads/local/nanodns/nanodns.elf
-/data/nanodns/nanodns4096.ini
-```
-
-Back up the previous ELF and both possible INI names first. Stop/disable the old instance and keep exactly one `local/nanodns` autoload entry. Both console DNS fields remain `127.0.0.1`. The four external resolver addresses belong only in nanoDNS upstream configuration.
-
-Separate release assets contain `nanodns.elf`, `nanodns-ps4.elf`, `nanodns4096.ini`, `SHA256SUMS`, the installation ZIP and its SHA-256 file.
-
-## Security boundary
-
-nanoDNS filters DNS queries only while its UDP listeners are running. It is **not a firewall** and does not cover direct-IP traffic, cached addresses, alternate/encrypted DNS, TCP DNS or pre-payload traffic. Use independent router/firewall restrictions for strict WAN isolation.
-
-Original work and GPL-3.0: [Drakmor/nanoDNS](https://github.com/drakmor/nanoDNS). Canonical core policy: [niakw/nanodns-console-blocklist](https://github.com/niakw/nanodns-console-blocklist).
+Separate assets: `nanodns.elf`, `nanodns-ps4.elf`, `nanodns4096.ini`, `SHA256SUMS`, the ZIP and its checksum. Original work: [Drakmor/nanoDNS](https://github.com/drakmor/nanoDNS), GPL-3.0.
 
 ---
 
-## Français — notes de version
+## Français — évolutions depuis v0.4-13.60.4
 
-### Renforcement du boot et du cycle de vie résident
+### Processus résident et démarrage
+- En cas d'échec **transitoire** de l'initialisation SceNet/pool, l'instance unique réessaie sans annoncer faussement un DNS actif ; journal `DNS NOT_LISTENING` jusqu'à l'écoute réelle.
+- Erreurs temporaires de socket IPv4 récupérables ; un conflit du port 53 (`EADDRINUSE`) ou une adresse définitivement incorrecte reste bloquant.
+- Notification native envoyée **uniquement après la vraie mise en écoute IPv4**. Nettoyage SceNet seulement après une initialisation réussie.
+- Numéro de version final `0.4-13.60.5` distinct du candidat `-dev` testé.
 
-0.4-13.60.4 ne se limite pas au passage à 1719 règles. Le démarrage et l'arrêt du résident ont aussi été fortement durcis :
+### Configuration et périmètre
+- **INI sélectionné faisant autorité** : exceptions explicites d'abord, puis overrides ordonnés (première correspondance gagnante), sans couche supplémentaire obligatoire cachée.
+- `nanodns4096.ini` prioritaire ; ancien `nanodns.ini` utilisé **uniquement s'il est absent**, sans fusion des deux. Profil distribué de **1719 règles**, **0 exception**, quatre résolveurs Control D/AdGuard. Une modification utilisateur peut réduire/augmenter les règles.
+- Ligne INI incorrecte rejetée individuellement ; en cas de profil illisible ou de dépassement des limites, secours DNS local journalisé et absence de transmission non contrôlée des requêtes sans correspondance.
+- Pas de garantie d'isolement WAN complet, de blocage des IP directes ou du trafic avant le payload.
 
-- **Admission d'une seule instance avant tout effet de bord :** verrou noyau non bloquant `/data/nanodns/resident.lock` acquis avant création/sélection de l'INI, rotation des logs ou initialisation SceNet. Un double lancement est refusé avant initialisation partielle.
-- **Aucun PID supposé ni remplacement forcé :** le noyau libère le verrou à la fin du processus ; pas de fichier PID périmé, de scan de structures internes ni de `SIGKILL`.
-- **Arrêt pris en compte plus tôt :** gestion `SIGINT`/`SIGTERM` via `sigaction()` avant l'admission, avec contrôles d'annulation avant les étapes privilèges/réseau/listeners/notification.
-- **Sockets DNS non bloquantes :** listeners IPv4/IPv6 et sockets UDP amont non bloquants ; attente amont découpée en tranches de **100 ms maximum** pour réagir rapidement à l'arrêt.
-- **Attentes listeners bornées** afin de réduire le risque de bloquer l'extinction de la console sur une attente UDP.
-- **Identité résidente distincte :** nom de thread `nanodns-encore`, retour syscall et PID journalisés, tout en conservant le chemin/fichier attendu par Payload Manager.
-- **Boot moins verbeux :** journalisation du profil choisi et du nombre de règles, sans dump synchrone de tout l'inventaire.
-- **Sélection stricte du profil :** `nanodns4096.ini` prioritaire, ancien `nanodns.ini` uniquement s'il est absent ; aucun mélange ni double gestion.
-- **Blocage fail-closed :** une requête reconnue comme interdite ne peut jamais repartir vers un DNS amont, même si la construction de la réponse locale échoue.
-- **Durcissement du parsing DNS :** refus des noms ambigus/mal formés et contrôle des alias protégés dans Answer, Authority et Additional.
+### Catalogue et suivi officiel des mises à jour
+- Catalogue commun à **deux applications** avec icônes et synchronisation des deux dépôts.
+- **Correction du flux de mise à jour :** les vrais champs de Payload Manager (`url/version/checksum`) désignent désormais l'**ELF officiel de la dernière release stable**, sa version et son **SHA-256 GitHub**, au lieu d'un candidat CI `-dev`. Les ELF de développement restent séparés.
+- Une seule source suffit, à renseigner dans **Paramètres → Gérer les sources → Ajouter une source** :
 
-Ces changements réduisent le travail risqué au boot et rendent le nettoyage plus déterministe. Ils ne constituent pas pour autant une prétention de correctif système d'alimentation ; extinction, réveil manette et veille/reprise restent à qualifier par version.
+`https://raw.githubusercontent.com/niakw/nanoDNS-Encore/main/payloads/payloads.json`
 
-### Retour matériel communautaire 0.4-13.60.3
+### Tests sur console et transfert de l'autoload
 
-L'issue **#4** apporte une preuve terrain particulièrement complète sur firmware 13.60 pour la version précédente : démarrage à froid, allumage par la manette, instance unique, blocage A/AAAA, résolutions autorisées via Control D et veille/reprise réussis. Le testeur rapporte **273 réponses, toutes NOERROR**, sans timeout ni SERVFAIL. Après reprise, un drain amont périmé provoque une reconnexion puis la requête aboutit immédiatement ; la suite reste normale.
+Les journaux `0.4-13.60.5-dev` transmis le 8 décembre montrent **61 requêtes A**, **57/57 blocages locaux** et **4/4 résolutions autorisées** via Control D, les deux écoutes locales et aucune erreur runtime visible. Les profils chargés comptaient respectivement 1719 et 1718 règles.
 
-Le failover AdGuard et les cas forcés timeout/SERVFAIL/REFUSED ne sont pas testés. L'issue peut donc rester ouverte comme **rapport matériel de référence**, pas comme anomalie non résolue.
+**Non démontrés :** extinction, veille/réveil, rétablissement après panne SceNet forcée, AAAA, DNS secondaires, autres firmwares et endurance.
 
+Pour obtenir les mises à jour du dépôt : **sauvegarder** l'ELF, les INI et `/data/pldmgr/autoload.txt` ; **désactiver `local/nanodns` dans l'autoload** ; installer nanoDNS-Encore depuis le catalogue **sans le lancer tant que l'ancien résident tourne** ; activer uniquement le nouveau slot `repo/nanodns-encore@…` dans l'autoload ; **éteindre puis rallumer normalement** ; vérifier le log avant de supprimer l'ancienne installation locale. Conserver `/data/nanodns/`.
 
+**Guide complet :** [Migration locale vers dépôt et autoload](https://github.com/niakw/nanoDNS-Encore/blob/main/docs/PAYLOAD_MANAGER_MIGRATION.fr.md).
 
-**Release GitHub standard 0.4-13.60.4 · firmware 13.60 · 28 novembre 2026**
-
-Cette version publie le profil étendu : **1719 règles DNS obligatoires**, dont le noyau canonique historique de 124 règles, stockage dynamique borné à **4 096 overrides + 4 096 exceptions**, INI limité à 4 Mio, et priorité à `/data/nanodns/nanodns4096.ini`. L'ancien `nanodns.ini` sert uniquement de repli s'il n'existe pas de profil prioritaire ; aucun mélange ni double gestion.
-
-**TEST UTILISATEUR DU CHEMIN DNS .4 RÉUSSI sur firmware 13.60.** La trace fournie charge 1719 règles / 0 exception / 4 DNS amont, ouvre les deux écoutes loopback, répond localement à **15/15 requêtes A protégées observées** et résout **7/7 requêtes A autorisées observées** via le premier DNS amont. Aucune erreur runtime n'est visible.
-
-**Limite :** cette trace .4 ne contient pas de séquence finale d'extinction. Extinction .4, veille/reprise, réveil à la manette, AAAA, secours vers les DNS suivants, cycles répétés et endurance restent à vérifier. L'ancienne 0.4-13.60.2 possède séparément un essai utilisateur positif d'**extinction normale et rallumage**. Les anciens logs 0.4-13.60.1 comptaient 23 requêtes A bloquées.
-
-Le ZIP `nanodns-13.60-v0.4-13.60.4-install.zip` contient exactement `data/pldmgr/payloads/local/nanodns/nanodns.elf` et `data/nanodns/nanodns4096.ini`. Après sauvegarde, copier l'arborescence `data/` à la racine `/`, activer seulement `local/nanodns` et conserver les deux DNS console à `127.0.0.1`.
-
-Les autres firmwares et le binaire secondaire restent **NON VALIDÉS PAR TEST UTILISATEUR**. nanoDNS n'est pas un pare-feu.
+Le ZIP `nanodns-13.60-v0.4-13.60.5-install.zip` contient l'ELF, l'INI et le guide de source ; **ce ZIP reste une installation locale** et ne migre pas automatiquement l'autoload vers le dépôt.
