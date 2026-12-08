@@ -5,6 +5,10 @@
 **Status: standard GitHub Release; 0.4-13.60.4 DNS-path user test passed on firmware 13.60, with lifecycle and protocol checks still pending.** Source tests and SDK builds alone cannot establish that console shutdown, controller power-on or standby are fixed.
 
 
+## Release 0.4-13.60.5 — user hardware DNS-path test (8 December 2026)
+
+Two firmware 13.60 logs from the matching `0.4-13.60.5-dev` candidate show **61 observed A queries, 57/57 protected local blocks and 4/4 permitted upstream A responses**. Both DNS listeners opened, profiles contained **1719 or 1718 rules**, and no runtime error is visible. This does **not** establish shutdown, standby, controller wake, forced startup-failure recovery, AAAA or later-upstream failover.
+
 ## Release 0.4-13.60.4 — user hardware DNS-path test (28 November 2026)
 
 **USER-TESTED: startup, preferred-profile loading, protected A-query blocking and permitted A-query upstream resolution PASSED on firmware 13.60.** The submitted log identifies `NanoDNS v0.4-13.60.4-dev`, the development build used to qualify this release behavior.
