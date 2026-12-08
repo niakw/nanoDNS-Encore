@@ -2,6 +2,10 @@
 
 **Langues :** [English (default)](SECURITY.md) | Français
 
+## 0.4-13.60.5 — périmètre de la politique sélectionnée
+
+Le fichier INI sélectionné définit les exceptions et règles actives ordonnées, sans couche obligatoire cachée supplémentaire. Le profil embarqué est un modèle d'installation/secours. Une erreur de configuration déclenche des garanties DNS locales journalisées, pas un pare-feu système. La section .4 ci-dessous est historique.
+
 ## Ce que protège le fork
 
 La liste obligatoire 0.4-13.60.4 contient **1719 motifs**, dont le noyau canonique de 124 règles issu de [nanoDNS Console Blocklist](https://github.com/niakw/nanodns-console-blocklist). Les requêtes UDP DNS reçues par le payload **en cours d'exécution** sont vérifiées **avant** les exceptions utilisateur. Un nom bloqué reçoit `0.0.0.0` pour une question A et aucune adresse pour AAAA ou d'autres types. Les questions multiples ou non prises en charge ne sont pas retransmises telles quelles.
