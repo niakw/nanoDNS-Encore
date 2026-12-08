@@ -49,16 +49,44 @@ class DynamicConfigParser(unittest.TestCase):
                 #ifndef SYS_thr_set_name
                 #define SYS_thr_set_name 9999
                 #endif
+                #include <stdlib.h>
+                #include <errno.h>
+                static long fail_after = -1;
+                static size_t allocations = 0;
+                static void *test_realloc(void *ptr, size_t size) {{
+                    ++allocations;
+                    if (fail_after == 0) {{
+                        errno = ENOMEM;
+                        return NULL;
+                    }}
+                    if (fail_after > 0) --fail_after;
+                    return realloc(ptr, size);
+                }}
+                #define realloc test_realloc
                 #define main nanodns_payload_main
                 #include "{main_c}"
                 #undef main
+                #undef realloc
 
                 int main(int argc, char **argv) {{
                     if (argc != 4) return 90;
                     size_t expected_rules = strtoul(argv[2], NULL, 10);
                     size_t expected_exceptions = strtoul(argv[3], NULL, 10);
                     app_config_t cfg = {{0}};
+                    if (expected_rules >= 9100 && expected_rules <= 9110)
+                        fail_after = (long)(expected_rules - 9100);
                     int rc = load_config(argv[1], &cfg);
+                    if (expected_rules >= 9100 && expected_rules <= 9110) {{
+                        if (rc == 0 || errno != ENOMEM) return 50;
+                        size_t before = allocations;
+                        config_enter_safeguard(&cfg);
+                        if (!cfg.policy_safeguard || cfg.upstream_count ||
+                            cfg.rules || cfg.exceptions || cfg.rule_count ||
+                            cfg.exception_count || cfg.rule_capacity ||
+                            cfg.exception_capacity || allocations != before) return 51;
+                        config_release(&cfg);
+                        return 0;
+                    }}
                     if (expected_rules < 9000 && (expected_rules > MAX_RULES || expected_exceptions > MAX_EXCEPTIONS)) {{
                         if (rc != 0 || !cfg.policy_safeguard || cfg.upstream_count) return 19;
                         if (cfg.rule_count != (expected_rules > MAX_RULES ? MAX_RULES : expected_rules)) return 20;
@@ -180,6 +208,18 @@ class DynamicConfigParser(unittest.TestCase):
             run = subprocess.run([str(exe), str(ini), "9001", "0"],
                                  text=True, capture_output=True)
             self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+            # Inject allocation failures during actual rule and exception
+            # growth; the recovery path must not allocate again.
+            ini.write_text(body, encoding="utf-8")
+            for failure in (0, 1, 4, 9, 10):
+                with self.subTest(failure_after=failure):
+                    run = subprocess.run(
+                        [str(exe), str(ini), str(9100 + failure), "0"],
+                        text=True, capture_output=True,
+                        env={"ASAN_OPTIONS": "detect_leaks=1",
+                             "UBSAN_OPTIONS": "halt_on_error=1"},
+                    )
+                    self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
             missing = root / "missing.ini"
             link = root / "symlink.ini"
             link.symlink_to(ini)
