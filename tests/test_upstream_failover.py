@@ -43,8 +43,8 @@ static uint16_t read_u16(const uint8_t *b) { (void)b; return 42; }
 static int dns_parse_question(const uint8_t *b, size_t n, dns_question_t *q) {
     (void)b; (void)n; *q = requested; q->flags = 0x8000 | outcomes[active]; return 0;
 }
-static int dns_response_has_blocked_target(const uint8_t *b, size_t n, const dns_question_t *q) {
-    (void)b; (void)n; (void)q; return 0;
+static int dns_response_has_blocked_target(const app_config_t *cfg, const uint8_t *b, size_t n, const dns_question_t *q) {
+    (void)cfg; (void)b; (void)n; (void)q; return 0;
 }
 #define send fake_send
 #define poll fake_poll

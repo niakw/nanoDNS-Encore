@@ -1,4 +1,4 @@
-"""Native tests for the actual DNS wire parser and mandatory policy."""
+"""Native tests for the actual DNS wire parser and selected INI policy."""
 from pathlib import Path
 import subprocess
 import tempfile
@@ -48,19 +48,26 @@ static size_t response(uint8_t *p,int section,const char *target) {
 }
 int main(void) {
     uint8_t p[512];dns_question_t q;
-    assert(protected_domain_match("playstation.com"));
-    assert(protected_domain_match("www.playstation.com"));
-    assert(!protected_domain_match("example.org"));
+    app_config_t cfg={0};
+    assert(config_add_rule(&cfg,"*.blocked.example.test","0.0.0.0")==0);
+    assert(effective_override(&cfg,"www.blocked.example.test")!=NULL);
+    assert(effective_override(&cfg,"example.org")==NULL);
     for(int section=0;section<3;++section) {
-        size_t n=response(p,section,"www.playstation.com");
+        size_t n=response(p,section,"www.blocked.example.test");
         assert(dns_parse_question(p,n,&q)==0);
-        assert(dns_response_has_blocked_target(p,n,&q));
+        assert(dns_response_has_blocked_target(&cfg,p,n,&q));
         n=response(p,section,"example.net");
         assert(dns_parse_question(p,n,&q)==0);
-        assert(!dns_response_has_blocked_target(p,n,&q));
-        assert(dns_response_has_blocked_target(p,n-1,&q));
+        assert(!dns_response_has_blocked_target(&cfg,p,n,&q));
+        assert(dns_response_has_blocked_target(&cfg,p,n-1,&q));
     }
-    size_t n=response(p,0,"example.net");
+    size_t n=response(p,0,"www.blocked.example.test");
+    assert(dns_parse_question(p,n,&q)==0);
+    assert(config_add_exception(&cfg,"www.blocked.example.test")==0);
+    assert(effective_override(&cfg,"www.blocked.example.test")==NULL);
+    assert(!dns_response_has_blocked_target(&cfg,p,n,&q));
+    config_release(&cfg);
+    n=response(p,0,"example.net");
     p[15]=0;assert(dns_parse_question(p,n,&q)!=0);
     n=response(p,0,"example.net");
     p[15]='.';assert(dns_parse_question(p,n,&q)!=0);

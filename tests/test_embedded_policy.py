@@ -1,4 +1,4 @@
-"""Verify that the PS5 binary's mandatory blocklist matches the shipped INI.
+"""Verify installation-template parity and the single runtime INI policy.
 No network access or PS5 SDK required.
 """
 import ast
@@ -33,19 +33,6 @@ def get_rules(text):
     return rules, exceptions
 
 
-def embedded_masks():
-    match = re.search(
-        r"static const char \*const k_protected_masks\[\] = \{(.*?)\n\};",
-        C, re.S,
-    )
-    if not match:
-        raise AssertionError("Missing compiled mandatory blocklist")
-    return [
-        ast.literal_eval(line.strip().rstrip(","))
-        for line in match.group(1).splitlines() if line.strip()
-    ]
-
-
 def embedded_default():
     match = re.search(
         r"static const char \*k_default_config =\n(.*?);\n\n",
@@ -66,22 +53,27 @@ class PolicyIntegrityTests(unittest.TestCase):
         self.assertEqual(len(set(mask for mask, _ in rules)), 124)
         self.assertEqual((rules, exceptions), get_rules(EXAMPLE))
 
-    def test_binary_mandatory_rules_are_identical(self):
-        masks = [m for m, _ in get_rules(EXT)[0]]
-        self.assertEqual(len(masks), 1719)
-        self.assertEqual(embedded_masks(), masks)
+    def test_one_policy_source_and_installation_template_only(self):
+        self.assertEqual(len(get_rules(EXT)[0]), 1719)
+        self.assertNotIn("k_protected_masks", C)
+        self.assertNotIn("PROTECTED_RULE_COUNT", C)
+        self.assertNotIn("config_apply_builtin_overrides", C)
+        self.assertNotIn("mandatory-console-blocklist", C)
+        self.assertEqual(C.count("k_default_config"), 2)
+        self.assertIn("fputs(k_default_config, fp)", C)
 
     def test_builtin_defaults_identical_to_shipped_rules(self):
-        self.assertEqual(get_rules(embedded_default()), get_rules(EXT))
+        self.assertEqual(embedded_default(), EXT)
 
-    def test_fail_closed_before_exceptions(self):
-        a = C.index("if(protected_domain_match(question.qname))")
-        b = C.index("else if(has_matching_exception(cfg, question.qname))")
+    def test_effective_policy_before_forwarding(self):
+        a = C.index("effective_override(cfg, question.qname)")
         c = C.index("forward_query_to_upstream(cfg, request")
-        self.assertLess(a, b)
-        self.assertLess(b, c)
+        self.assertLess(a, c)
         self.assertIn("question.qdcount != 1 || question.qclass != 1", C)
-        self.assertIn("dns_response_has_blocked_target(response", C)
+        self.assertIn("dns_response_has_blocked_target(cfg, response", C)
+        self.assertIn("effective_override(cfg, owner)", C)
+        self.assertIn("effective_override(cfg, target)", C)
+        self.assertIn("startup refused: config-load-failed", C)
         self.assertNotIn("terminate_existing_instances(", C)
         self.assertNotIn("SO_REUSEADDR", C)
 
