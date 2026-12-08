@@ -1,6 +1,6 @@
 # nanoDNS Encore v0.4-13.60.5 — stable release
 
-**8 December 2026 · firmware 13.60 target · By niakw · compared with v0.4-13.60.4**
+**Standard GitHub Release · 8 December 2026 · firmware 13.60 target · By niakw · compared with v0.4-13.60.4**
 
 ## What's new since v0.4-13.60.4
 
