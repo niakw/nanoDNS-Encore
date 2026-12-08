@@ -2,11 +2,11 @@
 
 # nanoDNS 13.60 — Hardened Runtime
 
-### Stronger DNS enforcement. Cleaner shutdown. One auditable payload.
+### Configurable DNS filtering. Resilient boot. One auditable payload.
 
-**1719 mandatory protected patterns · Control D + AdGuard DNS · Native checks · Safer process lifecycle**
+**1719 shipped profile rules · File-ordered DNS policy · Control D + AdGuard · Safer process lifecycle**
 
-[![Protected masks](https://img.shields.io/badge/Mandatory_rules-1719-394965)](nanodns4096.ini)
+[![Shipped profile](https://img.shields.io/badge/Default_profile-1719-394965)](nanodns4096.ini)
 [![Resolver](https://img.shields.io/badge/DNS-Control_D%20%2B%20AdGuard-456b90)](docs/DNS_POLICY.md)
 [![License](https://img.shields.io/badge/License-GPL--3.0-555)](LICENSE)
 
@@ -21,7 +21,7 @@
 > **Current release 0.4-13.60.5:** the selected INI is the only active domain policy. The embedded default is an installation template only. Overrides are evaluated in file order (first match wins), after explicit exceptions. Keep the recommended priority groups first; edit them only at your own risk. A valid commented rule is not a startup error. An unreadable selected profile enters explicitly logged local-only DNS safeguard mode. If policy capacity or the input byte budget is exceeded, accepted rules are preserved and unmatched requests receive local SERVFAIL without upstream forwarding. This is DNS-only recovery, not a system-wide firewall. The published v0.4-13.60.4 binaries retain their historical behavior.
 
 
-**Custom Payload Manager catalog:** [`payloads/payloads.json`](payloads/payloads.json). This development catalog includes both nanoDNS-Encore and nanoFirewall-Encore; payload binaries are copied from successful CI builds, independently of official releases. See [`payloads/README.md`](payloads/README.md) and [the link included with the installation ZIP](link-payload-custom-repo.md). Runtime banner and startup notification identify this fork as **By niakw**, while the original author's credit remains in the project documentation.
+**Custom Payload Manager catalog:** [`payloads/payloads.json`](payloads/payloads.json). This stable catalog includes both nanoDNS-Encore and nanoFirewall-Encore and installs verified official release ELFs; the separate raw ELF files on main are development CI candidates and do not drive updates. See [`payloads/README.md`](payloads/README.md) and [the link included with the installation ZIP](link-payload-custom-repo.md). Runtime banner and startup notification identify this fork as **By niakw**, while the original author's credit remains in the project documentation.
 
 > **Recommended for the most comprehensive network protection: nanoDNS-Encore + [nanoFirewall-Encore](https://github.com/niakw/nanoFirewall-Encore).** Combine DNS filtering with independent packet and routing controls for defense in depth. Neither layer guarantees complete network isolation on its own or in combination.
 
@@ -182,4 +182,4 @@ This is **not a firewall**. Direct IP connections, alternative/encrypted DNS, ca
 
 ### Release policy profile
 
-[`nanodns4096.ini`](nanodns4096.ini): **1719 mandatory rules**, including the 124-rule canonical core. Runtime limits are 4,096 overrides and 4,096 exceptions with a 4 MiB INI ceiling. The 28 November .4 hardware trace exercised this profile directly; it remains a best-effort DNS inventory rather than proof of exhaustive endpoint coverage.
+[`nanodns4096.ini`](nanodns4096.ini): **1719 rules in the shipped default INI**, including the 124-rule canonical core. Runtime limits are 4,096 overrides and 4,096 exceptions with a 4 MiB INI ceiling. The 28 November .4 hardware trace exercised this profile directly; it remains a best-effort DNS inventory rather than proof of exhaustive endpoint coverage.
