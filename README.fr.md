@@ -8,7 +8,9 @@
 
 **Langues :** [English (default)](README.md) · Français
 
-[**Installation française**](docs/INSTALL.fr.md) · [**Politique DNS**](docs/DNS_POLICY.fr.md) · [**Audit runtime**](docs/PS5_13_60_LIFECYCLE.fr.md) · [**Tests**](docs/TEST_PLAN.fr.md)
+**Pour commencer :** [**Télécharger nanoDNS**](https://github.com/niakw/nanoDNS-Encore/releases/latest) · [**Installer sur PS5**](docs/INSTALL.fr.md) · [**Bloquer les pubs du navigateur**](docs/PS5_BROWSER_AD_BLOCKING.fr.md)
+
+**Gérer et personnaliser :** [Configuration DNS](docs/DNS_POLICY.fr.md) · [Mises à jour Payload Manager](docs/PAYLOAD_MANAGER_MIGRATION.fr.md)
 
 </div>
 
@@ -143,6 +145,8 @@ Aucun DNS local ne peut bloquer toutes les IP directes, les DNS alternatifs ou c
 ## Contribuer et règles du projet
 
 [Contribuer](CONTRIBUTING.fr.md) · [Code de conduite](CODE_OF_CONDUCT.fr.md) · [Accessibilité](ACCESSIBILITY.fr.md) · [Sécurité](SECURITY.fr.md) · [Historique](CHANGELOG.fr.md). Les signalements et contributions sont acceptés en français ou en anglais.
+
+**Pour développeurs et testeurs :** [Audit du runtime](docs/PS5_13_60_LIFECYCLE.fr.md) · [Plan de validation](docs/TEST_PLAN.fr.md).
 
 ## Crédits
 

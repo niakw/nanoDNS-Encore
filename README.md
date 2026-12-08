@@ -12,7 +12,9 @@
 
 **English (default)** · [Français](README.fr.md)
 
-[**English installation**](docs/INSTALL.md) · [**Policy architecture**](docs/DNS_POLICY.md) · [**Runtime audit**](docs/PS5_13_60_LIFECYCLE.md) · [**Validation**](docs/TEST_PLAN.md)
+**Get started:** [**Download nanoDNS**](https://github.com/niakw/nanoDNS-Encore/releases/latest) · [**Install on PS5**](docs/INSTALL.md) · [**Block browser ads**](docs/PS5_BROWSER_AD_BLOCKING.md)
+
+**Manage & customize:** [DNS settings](docs/DNS_POLICY.md) · [Payload Manager updates](docs/PAYLOAD_MANAGER_MIGRATION.md)
 
 </div>
 
@@ -175,6 +177,8 @@ This is **not a firewall**. Direct IP connections, alternative/encrypted DNS, ca
 ## Contributing and project policies
 
 [Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Accessibility](ACCESSIBILITY.md) · [Security disclosure](SECURITY.md) · [Change history](CHANGELOG.md). Reports and pull requests may be written in English or French.
+
+**For developers and testers:** [Runtime audit](docs/PS5_13_60_LIFECYCLE.md) · [Validation plan](docs/TEST_PLAN.md).
 
 ## Credits and license
 
