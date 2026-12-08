@@ -1,18 +1,13 @@
-name: Sync release 13.60.4 notes without rebuilding binaries
+name: Sync release 13.60.5 notes without rebuilding binaries
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - release/RELEASE_NOTES.md
-      - .github/workflows/sync-release-notes.yml
 
 permissions:
   contents: read
 
 concurrency:
-  group: nanodns-13-60-4-notes
+  group: nanodns-13-60-5-notes
   cancel-in-progress: false
 
 jobs:
@@ -24,7 +19,7 @@ jobs:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: v0.4-13.60.4
+      TAG: v0.4-13.60.5
     steps:
       - name: Checkout project documentation
         uses: actions/checkout@v7
