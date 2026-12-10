@@ -44,7 +44,7 @@ jobs:
           persist-credentials: true
       - name: Download exact successful build artifact
         if: steps.main_gate.outputs.current == 'true'
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           name: Payload
           run-id: ${{ github.event.workflow_run.id }}
