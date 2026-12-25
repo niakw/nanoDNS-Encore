@@ -20,6 +20,7 @@ typedef struct { char text[32]; } upstream_t;
 typedef struct { size_t upstream_count; int timeout_ms; upstream_t upstreams[4]; } app_config_t;
 typedef struct { uint16_t id, flags, qdcount, qtype, qclass; char qname[32]; } dns_question_t;
 static int g_running = 1;
+static int check_power_stop(void) { return 0; }
 static int64_t clock_ms;
 static int outcomes[4], calls[4], active;
 static dns_question_t requested = {42, 0, 1, 1, 1, "example.org"};

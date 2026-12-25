@@ -16,8 +16,8 @@ LDLIBS := -lSceNet
 
 all: $(ELF)
 
-$(ELF): main.c
-	$(CC) $(CFLAGS) -o $@ $^ $(LDLIBS)
+$(ELF): main.c ps5_power_state.h
+	$(CC) $(CFLAGS) -o $@ main.c $(LDLIBS)
 	$(ELF_STRIP) --strip-all $@
 
 clean:

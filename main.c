@@ -20,6 +20,7 @@
 #include <time.h>
 #include <unistd.h>
 #include "dns_mask.h"
+#include "ps5_power_state.h"
 
 #if defined(PLATFORM_PS4)
 #include <ps4/kernel.h>
@@ -2055,6 +2056,25 @@ log_printf(const char *fmt, ...) {
   log_emit_direct(buf, g_debug_enabled);
 }
 
+static ps5_power_monitor g_power_monitor;
+
+/* Best-effort observation of firmware power requests. If both event flags
+ * are unavailable the existing SIGINT/SIGTERM path remains the only stop
+ * source. The stop is one-way and never claims a completed power transition. */
+static int
+check_power_stop(void) {
+  unsigned state = 0;
+  uint64_t status = 0;
+
+  if(!ps5_power_monitor_poll(&g_power_monitor, &state, &status)) {
+    return 0;
+  }
+  log_printf("[nanodns] lifecycle power-request=SHUTDOWN state=%u status=0x%llx; "
+             "graceful-stop=REQUESTED\n", state, (unsigned long long)status);
+  g_running = 0;
+  return 1;
+}
+
 static void
 log_errno(const char *what) {
   log_printf("[nanodns] %s: %s\n", what, strerror(errno));
@@ -3599,6 +3619,7 @@ forward_query_to_upstream(const app_config_t *cfg, const uint8_t *request,
       upstream_fds[i] = fd;
     }
 
+    (void)check_power_stop();
     if(!g_running) {
       return -1;
     }
@@ -3626,6 +3647,7 @@ forward_query_to_upstream(const app_config_t *cfg, const uint8_t *request,
       /* Recheck stop even if the signal arrived between the condition and poll. */
       int wait_ms = timeout_ms > 100 ? 100 : (int)timeout_ms;
       poll_rc = poll(&pfd, 1, wait_ms);
+      (void)check_power_stop();
       if(!g_running) return -1;
       if(poll_rc == 0) continue;
 
@@ -3970,6 +3992,8 @@ main(void) {
      sigaction(SIGTERM, &stop_action, NULL) != 0) {
     return EXIT_FAILURE;
   }
+  ps5_power_monitor_open(&g_power_monitor);
+  (void)check_power_stop();
 
   data_dir_state = ensure_runtime_dir_exists(DATA_DIR);
   if(data_dir_state < 0) {
@@ -3977,6 +4001,7 @@ main(void) {
   }
 
   /* Admission precedes config/log mutations and all SceNet work. */
+  (void)check_power_stop();
   if(!g_running) {
     log_stop_phase("STOP_RETURN", "before-lock");
     return EXIT_SUCCESS;
@@ -3986,6 +4011,7 @@ main(void) {
     log_printf("[nanodns] startup refused: instance lock unavailable (errno=%d)\n", errno);
     return EXIT_FAILURE;
   }
+  (void)check_power_stop();
   if(!g_running) {
     log_stop_phase("STOP_RETURN", "before-config");
     close(instance_fd);
@@ -4010,6 +4036,9 @@ main(void) {
 
   (void)logger_init(&cfg);
   print_banner();
+  log_printf("[nanodns] power-monitor=%s\n",
+             ps5_power_monitor_available(&g_power_monitor) ? "READY" :
+                                                            "UNAVAILABLE");
 #if defined(PLATFORM_PS5)
   log_printf("[nanodns] process-label=%s thread-name-rc=%ld errno=%d pid=%ld\n",
              PAYLOAD_PROCESS_LABEL, process_label_rc, process_label_errno,
@@ -4081,6 +4110,7 @@ main(void) {
   /* Never SIGKILL existing instances: bypassing their socket/NetPool
    * cleanup can leave the platform in an inconsistent shutdown state.
    * A second instance will fail to bind the already occupied DNS port. */
+  (void)check_power_stop();
   if(!g_running) {
     log_stop_phase("STOP_RETURN", "before-privilege-init");
     logger_fini();
@@ -4096,6 +4126,7 @@ main(void) {
     return EXIT_FAILURE;
   }
 
+  (void)check_power_stop();
   if(!g_running) {
     log_stop_phase("STOP_RETURN", "before-network-init");
     logger_fini();
@@ -4107,16 +4138,24 @@ main(void) {
    * failure. Retain the singleton and retry without allocating policy
    * buffers or claiming that DNS is listening in the meantime. */
   while(g_running) {
+    (void)check_power_stop();
+    if(!g_running) break;
     if(net_init() == 0) {
       network_initialized = true;
       break;
     }
     log_printf("[nanodns] runtime-state=NETWORK_INIT_RETRY; DNS NOT_LISTENING; retry in 1000ms\n");
-    struct timespec retry_pause = {.tv_sec=1, .tv_nsec=0};
-    (void)nanosleep(&retry_pause, NULL);
+    for(int slice = 0; slice < 10 && g_running; ++slice) {
+      (void)check_power_stop();
+      if(!g_running) break;
+      struct timespec retry_pause = {.tv_sec=0, .tv_nsec=100000000L};
+      (void)nanosleep(&retry_pause, NULL);
+    }
   }
+  (void)check_power_stop();
   if(!g_running) goto shutdown;
 
+  (void)check_power_stop();
   for(size_t i = 0; i < SERVER_LISTENER_COUNT && g_running; ++i) {
     (void)open_server_listener(&cfg, &listeners[i]);
   }
@@ -4125,6 +4164,7 @@ main(void) {
    * can wait inside the existing resident socket restoration loop.
    * Duplicate port ownership and other permanent bind errors remain fatal,
    * rather than creating a misleading second resident. */
+  (void)check_power_stop();
   if(!g_running) goto shutdown;
   if(listeners[SERVER_LISTENER_IPV4].fd < 0) {
     int err = listeners[SERVER_LISTENER_IPV4].last_error;
@@ -4168,6 +4208,9 @@ main(void) {
     nfds_t poll_count = 0;
     int64_t current_ms = now_ms();
     int poll_rc;
+
+    (void)check_power_stop();
+    if(!g_running) break;
 
     for(size_t i = 0; i < SERVER_LISTENER_COUNT && g_running; ++i) {
       if(listeners[i].fd < 0 && listeners[i].retry_enabled &&
@@ -4217,6 +4260,7 @@ main(void) {
     }
 
     poll_rc = poll(pfds, poll_count, 100);
+    (void)check_power_stop();
     if(!g_running) break;
     if(poll_rc == 0) {
       continue;
@@ -4256,6 +4300,7 @@ shutdown:
   } else {
     log_printf("[nanodns] shutdown: no initialized SceNet pool to release\n");
   }
+  ps5_power_monitor_close(&g_power_monitor);
   log_printf("[nanodns] shutdown: complete\n");
   log_stop_phase("STOP_RETURN", "network-cleanup");
   logger_fini();
